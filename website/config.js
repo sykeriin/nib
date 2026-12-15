@@ -1,2 +1,2 @@
-// Change this one line when the repo is live. Every GitHub link on the page uses it.
-window.NIB_GITHUB = "https://github.com/";
+// Every GitHub link on the page uses this one line. Change it if the repo moves.
+window.NIB_GITHUB = "https://github.com/sykeriin/nib";

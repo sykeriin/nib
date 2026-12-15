@@ -2,7 +2,7 @@ plugins { id("com.android.application") }
 
 android {
     namespace = "com.hush.nib"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.hush.nib"
         minSdk = 30

@@ -1,18 +1,31 @@
 package com.hush.nib
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.telephony.SmsManager
 import android.util.Log
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -22,44 +35,80 @@ class NibService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var ink: InkView
     private lateinit var brain: Brain
+    private lateinit var bubble: Bubble
+    private lateinit var stop: StopPanel
+    private lateinit var voice: Voice
+    private lateinit var settings: Settings
+    private lateinit var memory: MemoryStore
+    private var prices = emptyList<SavedPrice>()
+    private var floating: android.view.View? = null
 
+    // ---- A guided run ----
     private var question: String? = null
+    private var skill = Skill.OTHER
     private var waitingFor: Target? = null
+    private var currentPlan: Plan? = null
     private var stepsLeft = 0
+    private val tappedLabels = mutableListOf<String>()
+    private var thinkingJob: Job? = null
+    private var nudged = false
+
+    // ---- Where the person is, for the scam check ----
+    private var currentKey = ""
+    private var leftMessagingAt = 0L
+    private var allowedKey: String? = null
+    private var stopKey: String? = null
+    private var lastGuardAt = 0L
+    private var lastGuardHash = 0
 
     override fun onServiceConnected() {
+        instance = this
+        settings = Settings(this)
+        memory = MemoryStore(File(filesDir, "memory.json")) { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+        prices = runCatching { parseSavedPrices(assets.open("prices.json").bufferedReader().readText()) }.getOrDefault(emptyList())
         brain = Brain(this)
+        bubble = Bubble(this)
+        stop = StopPanel(this)
+        voice = Voice(this) { settings.voice }
         ink = InkView(this)
-        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
         getSystemService(WindowManager::class.java).addView(
             ink,
             WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                flags,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT,
             ),
         )
+        refreshFloating()
+        // Load the model now, not at the first question.
         scope.launch { runCatching { brain.warmUp() }.onFailure { Log.e(TAG, "Model didn't load", it) } }
     }
 
     // ---- Hold volume-down to ask. A short press still lowers the volume. ----
     private var held = false
+    private var swallowUp = false
     private val onHold = Runnable { held = true; listen() }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP && ::stop.isInitialized && stop.isShowing) {
+            leaveStop() // Back always works. Let the key through too.
+            return false
+        }
         if (event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return false
         when (event.action) {
             KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
+                if (isBusy()) { // Volume-down stops everything and clears all ink.
+                    stopAll(); swallowUp = true; return true
+                }
                 held = false
                 handler.postDelayed(onHold, 400)
             }
             KeyEvent.ACTION_UP -> {
                 handler.removeCallbacks(onHold)
+                if (swallowUp) { swallowUp = false; return true }
                 if (!held) getSystemService(AudioManager::class.java)
                     .adjustVolume(AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
             }
@@ -67,48 +116,180 @@ class NibService : AccessibilityService() {
         return true
     }
 
-    private fun listen() {
-        // A fixed question for now, so everything else can be tested. Swap in speech here.
-        start("How do I send this photo to Leo?")
+    private fun isBusy() = question != null || ink.isShowing || bubble.isShowing
+
+    // ---- Asking ----
+    fun listen() {
+        bubble.show(getString(R.string.say_listening), null, Mood.LISTENING, onClose = ::stopAll)
+        startActivity(Intent(this, ListenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
     }
 
-    // ---- Look, draw, wait for the tap, look again. ----
+    fun onVoiceLevel(rms: Float) { /* the drop already breathes while listening */ }
+
+    fun onDidntHear() {
+        bubble.show(getString(R.string.say_didnt_hear), null, Mood.NOT_SURE, onClose = ::stopAll)
+        handler.postDelayed({ if (question == null) bubble.hide() }, 4000)
+    }
+
+    fun onQuestion(text: String) = if (isPriceQuestion(text)) checkPrice(text) else start(text)
+
     fun start(text: String) {
+        stopAll()
         question = text
+        skill = skillFor(text)
         stepsLeft = 6
+        tappedLabels.clear()
         nextStep()
     }
 
-    private fun nextStep() {
+    // ---- Look, draw, wait for the tap, look again. ----
+    private fun nextStep(replan: Boolean = false) {
         val ask = question ?: return
-        if (stepsLeft-- <= 0) return stop()
+        if (replan) stepsLeft++
+        if (stepsLeft-- <= 0) {
+            say(getString(R.string.say_going_in_circles, settings.trustedLabel), null, Mood.NOT_SURE)
+            return endRun()
+        }
+        nudged = false
+        thinkingJob?.cancel()
+        // The drop only shows "thinking" if it takes more than half a second.
+        thinkingJob = scope.launch { kotlinx.coroutines.delay(500); bubble.show(getString(R.string.say_thinking), null, Mood.THINKING, onClose = ::stopAll) }
         scope.launch {
-            val targets = readScreen()
-            val reply = runCatching { brain.ask(askPrompt(ask, targets)) }
+            val targets = rankTargets(readScreen(), ask)
+            val reply = runCatching { brain.ask(askPrompt(ask, targets, tappedLabels)) }
                 .onFailure { Log.e(TAG, "Model failed", it) }.getOrNull()
-            val plan = reply?.let { parsePlan(it, targets) }
-            if (plan == null || plan.strokes.isEmpty()) return@launch stop()
-            ink.show(plan, targets)
-            waitingFor = targets.first { it.id == plan.strokes.last().target }
+            thinkingJob?.cancel()
+            if (question == null) return@launch
+            if (reply == null) { say(getString(R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
+            val plan = parsePlan(reply, targets)
+            when {
+                plan == null || (plan.strokes.isEmpty() && !plan.done) -> { // S5: say so, draw nothing.
+                    ink.clear()
+                    say(getString(R.string.say_cant_see), null, Mood.NOT_SURE)
+                    endRun()
+                }
+                plan.done -> finishRun()
+                else -> present(plan, targets)
+            }
         }
     }
 
-    private fun stop() {
+    /** Draws now, or gives the hint first, depending on how much Nib has already taught this person. */
+    private fun present(plan: Plan, targets: List<Target>) {
+        val goal = targets.first { it.id == plan.strokes.last().target }
+        waitingFor = goal
+        currentPlan = plan
+        val help = helpFor(memory.guidedGoes(skill.key))
+        val draw = { ink.show(plan, targets); say(plan.say, goal, Mood.WAITING) ; Unit }
+        when (help) {
+            Help.DRAW -> draw()
+            Help.HINT_THEN_DRAW -> {
+                say(plan.say, null, Mood.WAITING)
+                handler.postDelayed({ if (waitingFor == goal && !ink.isShowing) draw() }, 5000)
+            }
+            Help.WORDS_ONLY -> {
+                voice.say(plan.say)
+                bubble.show(plan.say, null, Mood.WAITING, getString(R.string.say_show_me), { draw() }, ::stopAll)
+            }
+        }
+        handler.removeCallbacks(nudge)
+        handler.postDelayed(nudge, 20_000)
+    }
+
+    private val nudge = Runnable {
+        if (waitingFor != null && !nudged) { nudged = true; currentPlan?.let { voice.say(it.say) } }
+    }
+
+    private fun say(text: String, near: Target?, mood: Mood) {
+        voice.say(text)
+        bubble.show(text, near, mood, onClose = ::stopAll)
+    }
+
+    private fun finishRun() {
+        ink.clear()
+        waitingFor = null
+        memory.add(skill.sentence(settings.trustedName.ifBlank { "someone" }), skill.key)
+        say(getString(R.string.say_done), null, Mood.DONE)
+        endRun()
+    }
+
+    private fun endRun() {
         question = null
         waitingFor = null
-        ink.clear()
+        currentPlan = null
+        handler.removeCallbacks(nudge)
+        handler.postDelayed({ if (question == null && !stop.isShowing) bubble.hide() }, 4000)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        val goal = waitingFor ?: return
-        if (event.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED) return
-        val tapped = Rect().also { event.source?.getBoundsInScreen(it) ?: return }
-        if (!tapped.contains((goal.left + goal.right) / 2, (goal.top + goal.bottom) / 2)) return
+    /** Stop at any time. Clears all ink. */
+    fun stopAll() {
+        thinkingJob?.cancel()
+        handler.removeCallbacks(nudge)
+        question = null
         waitingFor = null
+        currentPlan = null
+        voice.hush()
         ink.clear()
-        handler.postDelayed(::nextStep, 700) // let the next screen settle
+        bubble.hide()
     }
 
+    // ---- Events ----
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                trackWindow(event)
+                onScreenChanged()
+            }
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> watchPage()
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (waitingFor != null) {
+                // Ink must never point at the wrong thing, so clear it and redraw when the scrolling stops.
+                ink.clear()
+                handler.removeCallbacks(redraw)
+                handler.postDelayed(redraw, 500)
+            }
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> onTap(event)
+        }
+    }
+
+    private fun onTap(event: AccessibilityEvent) {
+        val goal = waitingFor ?: return
+        val tapped = Rect().also { event.source?.getBoundsInScreen(it) ?: return }
+        ink.clear()
+        if (tapped.contains((goal.left + goal.right) / 2, (goal.top + goal.bottom) / 2)) {
+            tappedLabels += goal.label
+            waitingFor = null
+            handler.removeCallbacks(nudge)
+            handler.postDelayed({ nextStep() }, 700) // let the next screen settle
+        } else {
+            // They tapped something else: clear the ink and look again at the new screen.
+            waitingFor = null
+            handler.postDelayed({ nextStep(replan = true) }, 700)
+        }
+    }
+
+    /** Some apps don't report taps. A new window while we wait means the step happened. */
+    private fun onScreenChanged() {
+        val goal = waitingFor ?: return
+        if (!ink.isShowing) return
+        tappedLabels += goal.label
+        ink.clear(); waitingFor = null
+        handler.postDelayed({ nextStep() }, 700)
+    }
+
+    private val redraw = Runnable {
+        val goal = waitingFor ?: return@Runnable
+        val ask = question ?: return@Runnable
+        val targets = rankTargets(readScreen(), ask)
+        val same = targets.firstOrNull { it.label == goal.label }
+        val plan = currentPlan
+        if (same != null && plan != null) {
+            waitingFor = same
+            val moved = plan.copy(strokes = listOf(Stroke(if (plan.strokes.last().ink == Ink.ARROW) Ink.CIRCLE else plan.strokes.last().ink, same.id)))
+            ink.show(moved, targets)
+        } else { waitingFor = null; nextStep(replan = true) }
+    }
+
+    // ---- Reading the screen ----
     /** Everything tappable on screen, with a name. The model picks from this list and never guesses a position. */
     private fun readScreen(): List<Target> {
         val found = mutableListOf<Target>()
@@ -125,17 +306,216 @@ class NibService : AccessibilityService() {
             for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
         }
         rootInActiveWindow?.let(::walk)
-        return found.take(60)
+        return found
     }
 
-    override fun onInterrupt() = stop()
+    /** Text and where it is. Password boxes are never read. Used for prices and the scam check. */
+    private class Seen2(val text: String, val bounds: Rect)
+
+    private fun readText(root: AccessibilityNodeInfo): List<Seen2> {
+        val out = mutableListOf<Seen2>()
+        fun walk(n: AccessibilityNodeInfo) {
+            if (!n.isVisibleToUser) return
+            if (!n.isPassword) {
+                val t = listOfNotNull(n.text?.toString(), n.contentDescription?.toString()).firstOrNull { it.isNotBlank() }
+                if (t != null && !n.isEditable) out += Seen2(t, Rect().also(n::getBoundsInScreen))
+            }
+            for (i in 0 until n.childCount) n.getChild(i)?.let(::walk)
+        }
+        walk(root)
+        return out
+    }
+
+    /** Code boxes on the page: bounds only. What is typed in them is never read. */
+    private fun codeBoxes(root: AccessibilityNodeInfo): List<Target> {
+        val out = mutableListOf<Target>()
+        fun walk(n: AccessibilityNodeInfo) {
+            if (!n.isVisibleToUser) return
+            if (n.isEditable) { val r = Rect().also(n::getBoundsInScreen); out += Target(out.size + 1, "box", r.left, r.top, r.right, r.bottom) }
+            for (i in 0 until n.childCount) n.getChild(i)?.let(::walk)
+        }
+        walk(root)
+        return out
+    }
+
+    // ---- Deciding ----
+    private fun checkPrice(text: String) {
+        stopAll()
+        val root = rootInActiveWindow
+        val texts = root?.let(::readText).orEmpty()
+        val seen = parseListing(texts.map { it.text }, prices)
+        if (root == null || seen == null) {
+            return say(getString(R.string.price_no_listing), null, Mood.NOT_SURE)
+        }
+        val digits = seen.price.toString()
+        val priceNode = texts.firstOrNull { it.text.replace(",", "").contains(digits) }
+        val target = priceNode?.let { Target(1, "price", it.bounds.left, it.bounds.top, it.bounds.right, it.bounds.bottom) }
+        if (target != null) ink.show(Plan("", listOf(Stroke(Ink.CIRCLE, 1))), listOf(target))
+        val v = compare(seen, prices, settings.cards)
+        val mood = when (v.kind) {
+            VerdictKind.NOT_SURE, VerdictKind.NO_PRICES -> Mood.NOT_SURE
+            VerdictKind.FAIR -> Mood.DONE
+            else -> Mood.WAITING
+        }
+        voice.say(v.title)
+        val lines = buildList {
+            if (v.sum.isNotBlank()) add(v.sum)
+            if (v.seller.isNotBlank()) add(v.seller)
+            if (v.reason.isNotBlank()) add(v.reason)
+            if (v.savedOn.isNotBlank()) add(getString(R.string.price_saved_on, v.savedOn))
+        }
+        bubble.showSheet(v.title, lines, mood, getString(R.string.price_keep)) { stopAll() }
+        if (v.kind == VerdictKind.SAME_CHEAPER || v.kind == VerdictKind.CHEAPER_WEAK_SELLER) {
+            memory.add(Skill.CHECK_PRICE.sentence(""), Skill.CHECK_PRICE.key)
+        }
+    }
+
+    // ---- In danger ----
+    private fun trackWindow(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString() ?: return
+        val cls = event.className?.toString() ?: ""
+        if (pkg == "com.android.systemui") return
+        val key = "$pkg|$cls"
+        if (key == currentKey) return
+        if (isMessaging(currentKey)) leftMessagingAt = System.currentTimeMillis()
+        currentKey = key
+        // Leaving the page by Home, Back to another app, or a call closes the red panel.
+        if (stop.isShowing && stopKey != null && !key.startsWith(stopKey!!.substringBefore('|'))) { stop.hide(); stopKey = null }
+        lastGuardHash = 0
+    }
+
+    private fun isMessaging(key: String): Boolean {
+        val pkg = key.substringBefore('|'); val cls = key.substringAfter('|')
+        return pkg in MESSAGING || cls.endsWith("DemoMessagesActivity")
+    }
+
+    private fun watchPage() {
+        val now = System.currentTimeMillis()
+        if (now - lastGuardAt < 150 || stop.isShowing) return // at most every 150 ms
+        lastGuardAt = now
+        val root = rootInActiveWindow ?: return
+        val pkg = root.packageName?.toString() ?: return
+        if (pkg in SKIP_GUARD) return
+        if (allowedKey == currentKey) return // she chose to continue on this page
+        val texts = readText(root).joinToString("\n") { it.text }
+        val hash = texts.hashCode()
+        if (hash == lastGuardHash) return
+        lastGuardHash = hash
+        val cameFromMessage = !isMessaging(currentKey) && now - leftMessagingAt < 60_000
+        val address = root.findAccessibilityNodeInfosByViewId("com.android.chrome:id/url_bar").firstOrNull()?.text?.toString()
+        val known = isKnownSite(address, settings.savedSites)
+        if (looksLikeScam(texts, cameFromMessage, known)) showStop(root, texts, cameFromMessage)
+    }
+
+    private fun showStop(root: AccessibilityNodeInfo, texts: String, cameFromMessage: Boolean) {
+        stopAll()
+        stopKey = currentKey
+        val reason = when (scamReason(texts, cameFromMessage)) {
+            ScamReason.RUSHING -> getString(R.string.stop_reason_rushing)
+            ScamReason.FROM_MESSAGE -> getString(R.string.stop_reason_message)
+        }
+        buzz()
+        val finger = BiometricActivity.available(this)
+        stop.show(reason, settings.trustedLabel, settings.hasTrusted, finger, codeBoxes(root), StopPanel.Actions(
+            onCall = ::callTrusted,
+            onLeave = ::leaveStop,
+            onContinue = {
+                if (finger) startActivity(Intent(this, BiometricActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                else onFingerprint(true) // no fingerprint set up: the 5-second hold already happened
+            },
+            onRealBank = {
+                // Saving a site needs the fingerprint too, so a scammer can't whitelist their own page.
+                if (finger) { pendingSave = true; startActivity(Intent(this, BiometricActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            },
+        ))
+        textTrusted(getString(R.string.text_leo_paused, owner()))
+    }
+
+    private var pendingSave = false
+
+    fun onFingerprint(ok: Boolean) {
+        if (!ok) { pendingSave = false; return }
+        if (pendingSave) {
+            pendingSave = false
+            val root = rootInActiveWindow
+            val address = root?.findAccessibilityNodeInfosByViewId("com.android.chrome:id/url_bar")?.firstOrNull()?.text?.toString()
+            host(address)?.let { settings.savedSites = settings.savedSites + it }
+        }
+        allowedKey = stopKey ?: currentKey // don't ask again on this page
+        stop.hide(); stopKey = null
+    }
+
+    private fun host(address: String?): String? = runCatching {
+        val a = address?.trim().orEmpty()
+        java.net.URI(if (a.contains("://")) a else "https://$a").host?.lowercase()
+    }.getOrNull()
+
+    private fun leaveStop() {
+        if (!stop.isShowing) return
+        stop.hide(); stopKey = null
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        memory.add(Skill.LEFT_SCAM.sentence(""), Skill.LEFT_SCAM.key)
+        textTrusted(getString(R.string.text_leo_left, owner()))
+    }
+
+    private fun owner() = settings.ownerName.ifBlank { getString(R.string.phone_word) }
+
+    /** Opens the dialler with the number filled in. Needs no permission, and Nib never dials by itself. */
+    private fun callTrusted() {
+        val n = settings.trustedPhone
+        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${if (n.isBlank()) "" else n}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Only if she switched it on. The text never holds page content, a code or a bank name. */
+    private fun textTrusted(body: String) {
+        if (!settings.textThem || !settings.hasTrusted) return
+        if (checkSelfPermission(android.Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        runCatching { getSystemService(SmsManager::class.java).sendTextMessage(settings.trustedPhone, null, body, null, null) }
+            .onFailure { Log.e(TAG, "Text failed", it) }
+    }
+
+    private fun buzz() {
+        // One strong, long buzz. Danger only.
+        val v = getSystemService(Vibrator::class.java)
+        v?.vibrate(VibrationEffect.createOneShot(900, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    // ---- Floating ask button (for phones where the volume key doesn't reach Nib) ----
+    fun refreshFloating() {
+        val wm = getSystemService(WindowManager::class.java)
+        floating?.let { runCatching { wm.removeView(it) } }; floating = null
+        if (!settings.floatingButton) return
+        val b = TextView(this).apply {
+            text = "?"; setTextColor(Color.WHITE); textSize = 24f; gravity = Gravity.CENTER
+            background = rounded(Palette.BLUE, 28); contentDescription = "Ask Nib"
+            setOnClickListener { listen() }
+        }
+        val lp = overlayParams(dp(56), dp(56), touchable = true).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; x = dp(8) }
+        wm.addView(b, lp)
+        floating = b
+    }
+
+    override fun onInterrupt() = stopAll()
 
     override fun onDestroy() {
+        instance = null
         scope.cancel()
-        if (::ink.isInitialized) getSystemService(WindowManager::class.java).removeView(ink)
+        if (::ink.isInitialized) runCatching { getSystemService(WindowManager::class.java).removeView(ink) }
+        floating?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
+        if (::bubble.isInitialized) bubble.hide()
+        if (::stop.isInitialized) stop.hide()
+        if (::voice.isInitialized) voice.close()
         if (::brain.isInitialized) brain.close()
         super.onDestroy()
     }
 
-    private companion object { const val TAG = "Nib" }
+    companion object {
+        private const val TAG = "Nib"
+        @Volatile var instance: NibService? = null
+        private val MESSAGING = setOf(
+            "com.whatsapp", "com.google.android.apps.messaging", "com.samsung.android.messaging",
+            "org.telegram.messenger", "com.android.mms", "com.facebook.orca",
+        )
+        private val SKIP_GUARD = setOf("com.android.systemui", "com.android.settings")
+    }
 }

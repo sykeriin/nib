@@ -1,0 +1,9 @@
+[
+  {"seller":"Boltkart","brand":"Crucial","model":"X9","size":"1TB","price":10900,"delivery":100,
+   "offers":[{"card":"HDFC","off":1000},{"card":"Axis","off":500}],
+   "stars":4.5,"returnDays":10,"warrantyYears":3,"savedOn":"2026-12-10"},
+  {"seller":"Quickmart","brand":"Crucial","model":"X9","size":"1TB","price":11800,"delivery":0,
+   "offers":[],"stars":3.4,"returnDays":0,"warrantyYears":1,"savedOn":"2026-12-10"},
+  {"seller":"Boltkart","brand":"Crucial","model":"X9","size":"2TB","price":19900,"delivery":100,
+   "offers":[{"card":"HDFC","off":1000}],"stars":4.5,"returnDays":10,"warrantyYears":3,"savedOn":"2026-12-10"}
+]

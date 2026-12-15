@@ -22,9 +22,21 @@ fun scamReason(pageText: String, cameFromMessageLink: Boolean): ScamReason =
 
 enum class ScamReason { RUSHING, FROM_MESSAGE }
 
-/** A saved site matches if the address bar text contains it. An unreadable address is never "saved". */
+/**
+ * A saved site matches only when the address's real host is the saved name or a subdomain of it.
+ * Userinfo ("bank.example@evil.test"), lookalike suffixes and query-string tricks never match.
+ * An unreadable address is never "saved".
+ */
 fun isKnownSite(address: String?, saved: Set<String>): Boolean {
-    val a = address?.trim()?.lowercase().orEmpty()
-    if (a.isEmpty()) return false
-    return saved.any { s -> s.isNotBlank() && (a == s.lowercase() || a.startsWith(s.lowercase() + "/") || a.contains("//" + s.lowercase())) }
+    val raw = address?.trim().orEmpty()
+    if (raw.isEmpty() || raw.any { it.isWhitespace() }) return false
+    val host = try {
+        val uri = java.net.URI(if (raw.contains("://")) raw else "https://$raw")
+        if (uri.rawUserInfo != null) return false
+        uri.host?.lowercase()
+    } catch (e: java.net.URISyntaxException) { null } ?: return false
+    return saved.any { s ->
+        val k = s.trim().lowercase().removePrefix("https://").removePrefix("http://").trimEnd('/')
+        k.isNotEmpty() && !k.contains('/') && (host == k || host.endsWith(".$k"))
+    }
 }
