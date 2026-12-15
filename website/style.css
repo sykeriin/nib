@@ -75,7 +75,7 @@ fieldset{border:0;padding:0;min-width:0}
 .hero-copy{grid-column:1/8;grid-row:1;padding:120px 0 60px}
 .hero .lead{margin-top:34px;max-width:27em}
 .spot{display:block;aspect-ratio:1/1.24}
-.hero-spot{grid-column:8/13;grid-row:1;width:min(100%,56svh);justify-self:center;margin-top:40px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.hero-spot{grid-column:8/13;grid-row:1;width:min(100%,38svh);justify-self:center;margin-top:40px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
 .flat-drop{width:100%;height:100%;display:block}
 .gl .flat-drop{visibility:hidden}
 .mood-line{position:absolute;right:var(--m);bottom:26px;width:calc((100% - 2*var(--m))*.415);text-align:center}
@@ -384,7 +384,7 @@ tbody tr>*{background:var(--fog)}
   .hero-in{display:flex;flex-direction:column;align-items:stretch;padding-bottom:24px}
   .hero-copy{padding:112px 0 0}
   .hero .lead{margin-top:32px}
-  .hero-spot{width:min(58vw,30svh);margin:48px auto 28px;align-self:center}
+  .hero-spot{width:min(44vw,23svh);margin:48px auto 28px;align-self:center}
   .mood-line{position:static;width:auto}
   .btn{padding:15px 22px;font-size:18px}
   .why,.maths,.price.in,.danger,.any-head,.reply,.reply-head,.memory,.status,.close-in{display:flex;flex-direction:column;align-items:stretch}
@@ -427,3 +427,10 @@ tbody tr>*{background:var(--fog)}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
   .strip{overflow-x:auto}
 }
+
+/* Keep the examples in place instead of scrolling them automatically. */
+.hero-team{margin-bottom:16px;font-weight:700;color:var(--pale)}
+.static-examples{padding:0 var(--m)}
+.static-examples ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:24px}
+.cards li,.day li{width:auto;margin:0}
+#why>.drip,#reply>.drip{display:none}

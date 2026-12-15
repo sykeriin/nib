@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=app.js",
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=app.js && node prepare-deploy.mjs",
     "watch": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=app.js --watch"
   },
   "devDependencies": {
