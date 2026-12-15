@@ -1,0 +1,71 @@
+package com.hush.nib
+
+import org.json.JSONException
+import org.json.JSONObject
+
+/** One thing on the screen or page that Nib is allowed to draw on. */
+data class Target(val id: Int, val label: String, val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+enum class Ink { CIRCLE, ARROW, STRIKE, TICK }
+data class Stroke(val ink: Ink, val target: Int, val from: Int? = null)
+data class Plan(val say: String, val strokes: List<Stroke>, val done: Boolean = false)
+
+private val hasLinkOrNumber = Regex("(https?:|www\\.|\\.(com|in|org|net|co|io)\\b|\\d|@)", RegexOption.IGNORE_CASE)
+
+/** Keeps the bubble to 10 words, and swaps a sentence with a link or number for "Tap [button name]". */
+fun cleanSay(say: String, fallbackLabel: String?): String {
+    val words = say.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val bad = words.isEmpty() || hasLinkOrNumber.containsMatchIn(say)
+    if (bad) {
+        val label = fallbackLabel?.takeIf { !hasLinkOrNumber.containsMatchIn(it) }
+        return if (label != null) "Tap " + label.split(Regex("\\s+")).take(6).joinToString(" ") else "Tap the circled thing"
+    }
+    return words.take(10).joinToString(" ")
+}
+
+/** Turns the model's reply into a plan. Returns null if anything is off, so a bad reply draws nothing. */
+fun parsePlan(reply: String, targets: List<Target>): Plan? {
+    val start = reply.indexOf('{')
+    val end = reply.lastIndexOf('}')
+    if (start < 0 || end <= start) return null
+    val ids = targets.map { it.id }.toSet()
+    return try {
+        val json = JSONObject(reply.substring(start, end + 1))
+        val list = json.getJSONArray("strokes")
+        val strokes = (0 until list.length()).map { i ->
+            val s = list.getJSONObject(i)
+            val ink = Ink.valueOf(s.getString("ink").uppercase())
+            val from = if (s.has("from")) s.getInt("from") else null
+            val target = s.getInt("target")
+            if (target !in ids || (from != null && from !in ids)) return null
+            if (ink == Ink.ARROW && from == null) return null
+            Stroke(ink, target, from)
+        }
+        val label = strokes.lastOrNull()?.let { s -> targets.firstOrNull { it.id == s.target }?.label }
+        Plan(cleanSay(json.getString("say"), label), strokes, json.optBoolean("done", false))
+    } catch (e: JSONException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+}
+
+/** More than 60 buttons: keep the ones that share words with the question first, then renumber. */
+fun rankTargets(all: List<Target>, question: String, limit: Int = 60): List<Target> {
+    if (all.size <= limit) return all
+    val words = question.lowercase().split(Regex("\\W+")).filter { it.length > 2 }.toSet()
+    val score = { t: Target -> words.count { w -> t.label.lowercase().contains(w) } }
+    val picked = all.withIndex().sortedWith(compareByDescending<IndexedValue<Target>> { score(it.value) }.thenBy { it.index }).take(limit)
+    return picked.sortedBy { it.index }.mapIndexed { i, v -> v.value.copy(id = i + 1) }
+}
+
+fun askPrompt(question: String, targets: List<Target>, done: List<String> = emptyList()): String = buildString {
+    appendLine("The person asked: \"$question\"")
+    if (done.isNotEmpty()) appendLine("They already tapped: ${done.joinToString(", ") { "\"$it\"" }}. Do not pick those again.")
+    appendLine("These are the only things on the screen you can draw on:")
+    targets.forEach { appendLine("${it.id}: ${it.label}") }
+    appendLine("Pick the ONE thing they should tap next.")
+    appendLine("""Reply with JSON only: {"say":"under 10 words","strokes":[{"ink":"circle","target":3}]}""")
+    appendLine("""If their task is finished, reply {"say":"You did it!","strokes":[],"done":true}""")
+    append("""If nothing here helps, reply {"say":"I can't see it on this screen","strokes":[]}""")
+}

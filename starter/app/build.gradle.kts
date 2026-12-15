@@ -1,0 +1,27 @@
+plugins { id("com.android.application") }
+
+android {
+    namespace = "com.hush.nib"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "com.hush.nib"
+        minSdk = 30
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.2"
+        ndk { abiFilters += "arm64-v8a" }
+    }
+    testOptions { unitTests.isReturnDefaultValues = true }
+}
+
+dependencies {
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
+    implementation("androidx.camera:camera-core:1.7.0")
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("androidx.biometric:biometric:1.4.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+}

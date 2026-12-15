@@ -1,0 +1,98 @@
+<resources>
+    <string name="nib_description">Lets Nib see buttons and text on your screen so it can draw on them when you ask.</string>
+    <string name="app_name">Nib</string>
+
+    <!-- Nib's voice. Every word the person sees or hears lives in this file. -->
+    <string name="say_cant_see">I can\'t see it on this screen</string>
+    <string name="say_try_scroll">Try scrolling, then ask me again.</string>
+    <string name="say_done">You did it!</string>
+    <string name="say_found_yourself">You found it yourself.</string>
+    <string name="say_listening">I\'m listening…</string>
+    <string name="say_thinking">Looking…</string>
+    <string name="say_didnt_hear">I didn\'t catch that. Hold the key and try again.</string>
+    <string name="say_no_model">My brain isn\'t installed yet. Ask whoever set me up.</string>
+    <string name="say_going_in_circles">I\'m going in circles. Want to ask %1$s?</string>
+    <string name="say_nudge">Still here. %1$s</string>
+    <string name="say_show_me">Show me</string>
+    <string name="say_ask_someone">Ask someone you trust</string>
+    <string name="say_stopped">Okay, stopped.</string>
+
+    <!-- Paper -->
+    <string name="paper_title">Check a page</string>
+    <string name="paper_take">Take a photo</string>
+    <string name="paper_pick">Pick a photo</string>
+    <string name="paper_did_i_read">Did I read this right?</string>
+    <string name="paper_fix_any">Fix any line, then check.</string>
+    <string name="paper_check">Check</string>
+    <string name="paper_another">Take another photo</string>
+    <string name="paper_no_text">I can\'t read any writing here. Try more light.</string>
+    <string name="paper_cant_check">I can\'t check this kind yet.</string>
+    <string name="paper_all_good">All good. Every line follows.</string>
+    <string name="paper_slip">I circled the first line that doesn\'t follow.</string>
+    <string name="paper_worked_example">Still stuck? Here is a smaller one with different numbers: 2(x − 1) = 8. Try it first.</string>
+    <string name="hint_bracket">Look at the bracket. Did everything inside get multiplied?</string>
+    <string name="hint_division">What happens to every term when you divide?</string>
+    <string name="hint_sign">Check the signs. What happens when a term crosses the equals sign?</string>
+    <string name="hint_other">What changed between this line and the one above it?</string>
+
+    <!-- Price -->
+    <string name="price_saved_on">Saved prices from %1$s</string>
+    <string name="price_keep">Keep this one</string>
+    <string name="price_why_title">The sum</string>
+    <string name="price_no_listing">I can\'t see a price on this screen.</string>
+
+    <!-- Danger -->
+    <string name="stop_title">Stop. Your bank will never ask for this code.</string>
+    <string name="stop_reason_rushing">This page asks for a code, and it\'s rushing you.</string>
+    <string name="stop_reason_message">This page asks for a code, and it came from a message.</string>
+    <string name="stop_call_leo">Call %1$s first</string>
+    <string name="stop_call_someone">Call someone you trust</string>
+    <string name="stop_leave">Leave this page</string>
+    <string name="stop_continue_finger">Continue with fingerprint</string>
+    <string name="stop_continue_hold">Hold for 5 seconds to continue</string>
+    <string name="stop_real_bank">This is my real bank</string>
+    <string name="stop_nib_can_miss">Nib can miss things. It never says a page is safe.</string>
+    <string name="text_leo_paused">Nib paused a code request on %1$s\'s phone. You may want to call.</string>
+    <string name="text_leo_left">%1$s left the page.</string>
+    <string name="phone_word">the</string>
+
+    <!-- Memory -->
+    <string name="memory_title">What Nib remembers</string>
+    <string name="memory_empty">Nothing yet. Things you finish with Nib show up here.</string>
+    <string name="memory_delete_all">Delete everything</string>
+    <string name="memory_delete_all_ask">Delete everything Nib remembers? This can\'t be undone.</string>
+    <string name="memory_save">Save</string>
+    <string name="memory_delete">Delete</string>
+    <string name="memory_cancel">Cancel</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Meet Nib</string>
+    <string name="setup_intro">Nib is a pen for your phone. When you\'re stuck, hold the volume-down key and say what you want. Nib circles the next thing to tap. You tap it yourself.</string>
+    <string name="setup_reads_title">What Nib reads</string>
+    <string name="setup_reads">Nib reads the buttons and text on your screen, only when you ask, and to check pages for scams. It never reads password boxes.</string>
+    <string name="setup_never_title">What Nib never does</string>
+    <string name="setup_never">It never taps, buys, sends or types for you. Your screen, pages and voice stay on this phone. It never says a page is safe.</string>
+    <string name="setup_off">To turn it off: Settings, Accessibility, Nib, switch off.</string>
+    <string name="setup_open_settings">Open accessibility settings</string>
+    <string name="setup_switch_hint">Look for Nib in the list and turn the switch on. If it is grey, open Nib\'s app info, tap the three dots, then Allow restricted settings.</string>
+    <string name="setup_who_title">Who should I call if something looks wrong?</string>
+    <string name="setup_who_name">Their name (for example Leo)</string>
+    <string name="setup_who_phone">Their phone number</string>
+    <string name="setup_your_name">Your name, as they know you</string>
+    <string name="setup_text_them">Also text them when I pause something</string>
+    <string name="setup_voice">Say each step out loud</string>
+    <string name="setup_button">Show a floating ask button</string>
+    <string name="setup_save">Save</string>
+    <string name="setup_saved">Saved.</string>
+    <string name="setup_status_on">Nib is on.</string>
+    <string name="setup_status_off">Nib is not switched on yet.</string>
+    <string name="home_paper">Check a page of maths</string>
+    <string name="home_memory">What Nib remembers</string>
+    <string name="home_demos">Demo pages</string>
+    <string name="home_sites">Saved sites (Nib stays quiet on these)</string>
+    <string name="home_sites_hint">One site per line, for example mybank.example</string>
+
+    <!-- Demos -->
+    <string name="demo_title">Demo pages</string>
+    <string name="demo_footer">Demo page. Nothing typed here is saved or sent.</string>
+</resources>

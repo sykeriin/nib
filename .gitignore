@@ -1,0 +1,11 @@
+.remember/
+.claude/
+baseline.log
+nib-starter.zip
+hackathon-ideas-v17.md
+**/build/
+.gradle/
+local.properties
+*.litertlm
+.idea/
+*.apk
