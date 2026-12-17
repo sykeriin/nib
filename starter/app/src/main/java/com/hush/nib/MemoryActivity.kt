@@ -2,10 +2,8 @@ package com.hush.nib
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.graphics.Color
 import android.os.Bundle
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,8 +17,8 @@ class MemoryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = MemoryStore(File(filesDir, "memory.json")) { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(24), dp(20), dp(32)) }
-        setContentView(ScrollView(this).apply { addView(list); setBackgroundColor(Color.WHITE) })
+        list = column()
+        setContentView(screen(list))
     }
 
     override fun onResume() { super.onResume(); refresh() }
@@ -34,7 +32,7 @@ class MemoryActivity : Activity() {
             list.addView(card(bodyText(line.text, bold = true), bodyText(line.day, grey = true)).apply { setOnClickListener { edit(line) } })
         }
         if (lines.isNotEmpty()) list.addView(outlineButton(getString(R.string.memory_delete_all)) {
-            AlertDialog.Builder(this).setMessage(R.string.memory_delete_all_ask)
+            AlertDialog.Builder(this, R.style.Theme_Nib_Dialog).setMessage(R.string.memory_delete_all_ask)
                 .setPositiveButton(R.string.memory_delete) { _, _ -> store.clear(); refresh() }
                 .setNegativeButton(R.string.memory_cancel, null).show()
         })
@@ -42,7 +40,7 @@ class MemoryActivity : Activity() {
 
     private fun edit(line: MemoryLine) {
         val box = field("", line.text)
-        AlertDialog.Builder(this).setView(box)
+        AlertDialog.Builder(this, R.style.Theme_Nib_Dialog).setView(box)
             .setPositiveButton(R.string.memory_save) { _, _ -> store.edit(line.id, box.text.toString().ifBlank { line.text }); refresh() }
             .setNeutralButton(R.string.memory_delete) { _, _ -> store.delete(line.id); refresh() }
             .setNegativeButton(R.string.memory_cancel, null).show()

@@ -2,10 +2,8 @@ package com.hush.nib
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -36,28 +34,27 @@ class StopPanel(private val context: Context) {
         val ink = InkView(context)
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = context.rounded(Color.WHITE, 24, Palette.RED)
+            background = context.rounded(Color.WHITE, 32, Palette.RED)
             setPadding(context.dp(20), context.dp(16), context.dp(20), context.dp(16))
             elevation = context.dp(10).toFloat()
 
             // "Stop" is a word, not only a colour.
             addView(TextView(context).apply {
-                text = context.getString(R.string.stop_title); setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); background = context.rounded(Palette.RED, 12)
-                setPadding(context.dp(14), context.dp(10), context.dp(14), context.dp(10))
+                text = context.getString(R.string.stop_title); style(26f, 800, Color.WHITE, head = true)
+                background = context.rounded(Palette.RED, 20)
+                setPadding(context.dp(16), context.dp(12), context.dp(14), context.dp(10))
             })
             addView(context.bodyText(reason))
             addView(context.bodyText(context.getString(R.string.stop_nib_can_miss), grey = true))
             // Biggest button first: 72 dp, green, near-black text.
             addView(context.bigButton(
                 if (hasTrusted) context.getString(R.string.stop_call_leo, trustedLabel) else context.getString(R.string.stop_call_someone),
-                Palette.GREEN, Palette.BLACK, 72
+                Palette.GREEN, Palette.INK, 72
             ) { a.onCall() })
             addView(context.outlineButton(context.getString(R.string.stop_leave)) { a.onLeave() })
             addView(continueView(hasFingerprint, a.onContinue))
             addView(TextView(context).apply {
-                text = context.getString(R.string.stop_real_bank); setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                setTextColor(Palette.GREY_TEXT); gravity = Gravity.CENTER; minHeight = context.dp(56)
+                text = context.getString(R.string.stop_real_bank); style(18f, 500, Palette.SOFT); gravity = Gravity.CENTER; minHeight = context.dp(56)
                 setOnClickListener { a.onRealBank() }
             })
         }
@@ -85,7 +82,7 @@ class StopPanel(private val context: Context) {
     /** With a fingerprint set up: plain text. Without: hold for 5 seconds. */
     private fun continueView(hasFingerprint: Boolean, onContinue: () -> Unit): View = TextView(context).apply {
         text = context.getString(if (hasFingerprint) R.string.stop_continue_finger else R.string.stop_continue_hold)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f); setTextColor(Palette.GREY_TEXT)
+        style(18f, 600, Palette.SOFT)
         gravity = Gravity.CENTER; minHeight = context.dp(56)
         if (hasFingerprint) setOnClickListener { onContinue() }
         else {

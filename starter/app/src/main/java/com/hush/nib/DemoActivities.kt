@@ -2,19 +2,12 @@ package com.hush.nib
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Toast
 
-private fun Activity.page(vararg views: View): ScrollView {
-    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(24), dp(20), dp(32)) }
-    views.forEach(col::addView)
-    return ScrollView(this).apply { addView(col); setBackgroundColor(Color.WHITE) }
-}
+private fun Activity.page(vararg views: View): View = screen(column(*views))
 
 /** The demo pages live in the app so the demos work in flight mode and never touch a real site. */
 class DemoActivity : Activity() {

@@ -65,7 +65,23 @@
     <string name="memory_delete">Delete</string>
     <string name="memory_cancel">Cancel</string>
 
-    <!-- Setup -->
+    <!-- Home -->
+    <string name="home_headline">Stuck?\nHold volume-down.</string>
+    <string name="home_sub">In any app, say what you want. Nib circles what to tap, and you tap it.</string>
+    <string name="home_off_title">Nib is switched off</string>
+    <string name="home_off_body">Turn it on once in accessibility settings.</string>
+    <string name="home_turn_on">Turn Nib on</string>
+    <string name="home_on_title">Nib is on</string>
+    <string name="home_on_body">Hold volume-down for half a second in any app.</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_paper">Check a page of maths</string>
+    <string name="home_paper_sub">Photograph your working and find the slip.</string>
+    <string name="home_memory">What Nib remembers</string>
+    <string name="home_memory_sub">Read, change or delete any line.</string>
+    <string name="home_demos">Try the demos</string>
+    <string name="home_demos_sub">A price to check and a fake bank to stop.</string>
+
+    <!-- Welcome -->
     <string name="setup_title">Meet Nib</string>
     <string name="setup_intro">Nib is a pen for your phone. When you\'re stuck, hold the volume-down key and say what you want. Nib circles the next thing to tap. You tap it yourself.</string>
     <string name="setup_reads_title">What Nib reads</string>
@@ -73,24 +89,28 @@
     <string name="setup_never_title">What Nib never does</string>
     <string name="setup_never">It never taps, buys, sends or types for you. Your screen, pages and voice stay on this phone. It never says a page is safe.</string>
     <string name="setup_off">To turn it off: Settings, Accessibility, Nib, switch off.</string>
+    <string name="setup_turn_title">Turn Nib on</string>
     <string name="setup_open_settings">Open accessibility settings</string>
     <string name="setup_switch_hint">Look for Nib in the list and turn the switch on. If it is grey, open Nib\'s app info, tap the three dots, then Allow restricted settings.</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_done">Done</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
     <string name="setup_who_title">Who should I call if something looks wrong?</string>
     <string name="setup_who_name">Their name (for example Leo)</string>
     <string name="setup_who_phone">Their phone number</string>
     <string name="setup_your_name">Your name, as they know you</string>
     <string name="setup_text_them">Also text them when I pause something</string>
+    <string name="settings_help">How Nib helps</string>
     <string name="setup_voice">Say each step out loud</string>
     <string name="setup_button">Show a floating ask button</string>
-    <string name="setup_save">Save</string>
-    <string name="setup_saved">Saved.</string>
-    <string name="setup_status_on">Nib is on.</string>
-    <string name="setup_status_off">Nib is not switched on yet.</string>
-    <string name="home_paper">Check a page of maths</string>
-    <string name="home_memory">What Nib remembers</string>
-    <string name="home_demos">Demo pages</string>
+    <string name="settings_cards">My cards, for offers</string>
+    <string name="settings_cards_hint">For example HDFC, Axis</string>
     <string name="home_sites">Saved sites (Nib stays quiet on these)</string>
     <string name="home_sites_hint">One site per line, for example mybank.example</string>
+    <string name="setup_save">Save</string>
+    <string name="setup_saved">Saved.</string>
 
     <!-- Demos -->
     <string name="demo_title">Demo pages</string>

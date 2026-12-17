@@ -18,6 +18,9 @@ class Settings(context: Context) {
     var textThem: Boolean
         get() = p.getBoolean("textThem", false)
         set(v) { p.edit().putBoolean("textThem", v).apply() }
+    var welcomed: Boolean
+        get() = p.getBoolean("welcomed", false)
+        set(v) { p.edit().putBoolean("welcomed", v).apply() }
     var voice: Boolean
         get() = p.getBoolean("voice", true)
         set(v) { p.edit().putBoolean("voice", v).apply() }

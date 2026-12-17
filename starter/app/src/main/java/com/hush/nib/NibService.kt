@@ -486,7 +486,7 @@ class NibService : AccessibilityService() {
         floating?.let { runCatching { wm.removeView(it) } }; floating = null
         if (!settings.floatingButton) return
         val b = TextView(this).apply {
-            text = "?"; setTextColor(Color.WHITE); textSize = 24f; gravity = Gravity.CENTER
+            text = "?"; style(26f, 800, Color.WHITE, head = true); gravity = Gravity.CENTER
             background = rounded(Palette.BLUE, 28); contentDescription = "Ask Nib"
             setOnClickListener { listen() }
         }

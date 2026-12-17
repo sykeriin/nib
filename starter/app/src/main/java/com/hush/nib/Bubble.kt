@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
-import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -50,26 +49,29 @@ class DropView(context: Context) : View(context) {
     override fun onDetachedFromWindow() { animator?.cancel(); super.onDetachedFromWindow() }
 
     override fun onDraw(c: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat()
-        val grow = if (mood == Mood.LISTENING) 1f + 0.12f * phase else 1f
-        val lift = if (mood == Mood.DONE) -6f * phase * resources.displayMetrics.density else if (mood == Mood.THINKING) -3f * phase * resources.displayMetrics.density else 0f
-        c.save(); c.translate(0f, lift); c.scale(grow, grow, w / 2, h / 2)
-        p.color = colour(); p.style = Paint.Style.FILL
-        // A round drop with a small point at the top.
-        c.drawCircle(w / 2, h * 0.58f, w * 0.38f, p)
-        val tip = android.graphics.Path().apply {
-            moveTo(w / 2, h * 0.04f); lineTo(w * 0.28f, h * 0.38f); lineTo(w * 0.72f, h * 0.38f); close()
-        }
-        c.drawPath(tip, p)
-        p.color = Color.WHITE
-        val eyeY = h * 0.58f - if (mood == Mood.THINKING) h * 0.05f else 0f
-        val r = if (mood == Mood.DANGER) w * 0.10f else w * 0.07f
-        c.drawCircle(w * 0.38f, eyeY, r, p); c.drawCircle(w * 0.62f, eyeY, r, p)
-        p.color = Palette.BLACK
-        val look = if (mood == Mood.WAITING) w * 0.025f else 0f
-        c.drawCircle(w * 0.38f + look, eyeY, r * 0.5f, p); c.drawCircle(w * 0.62f + look, eyeY, r * 0.5f, p)
+        val size = minOf(width, height).toFloat()
+        val grow = if (mood == Mood.LISTENING) 1f + 0.1f * phase else 1f
+        val hop = if (mood == Mood.DONE) -8f * phase else if (mood == Mood.THINKING) -4f * phase else 0f
+        c.save()
+        c.translate((width - size) / 2, (height - size) / 2)
+        // The logo is drawn on a 100 unit square; the drop sits between x 28..72 and y 17..81.
+        c.scale(size / 66f, size / 66f); c.translate(-17f, -16f + hop)
+        c.scale(grow, grow, 50f, 50f)
+        drawDrop(c, p, colour(), if (mood == Mood.THINKING) -3f else 0f)
         c.restore()
     }
+}
+
+/** The logo's drop and eyes, on a 100 by 100 canvas. */
+fun drawDrop(c: Canvas, p: Paint, colour: Int, look: Float) {
+    p.style = Paint.Style.FILL; p.color = colour
+    c.drawPath(android.graphics.Path().apply {
+        moveTo(50f, 17f); cubicTo(57f, 31f, 72f, 42f, 72f, 59f)
+        arcTo(28f, 37f, 72f, 81f, 0f, 180f, false)
+        cubicTo(28f, 42f, 43f, 31f, 50f, 17f); close()
+    }, p)
+    p.color = Color.WHITE
+    c.drawOval(38.9f, 54.6f + look, 46.1f, 65.4f + look, p); c.drawOval(53.9f, 54.6f + look, 61.1f, 65.4f + look, p)
 }
 
 /** The drop, the words and the X, in their own small window. Never covers the target. */
@@ -82,20 +84,18 @@ class Bubble(private val context: Context) {
     fun show(say: String, near: Target?, mood: Mood, actionLabel: String? = null, onAction: (() -> Unit)? = null, onClose: () -> Unit) {
         hide()
         val screenH = context.resources.displayMetrics.heightPixels
-        val bg = if (mood == Mood.NOT_SURE) Palette.BLACK else Color.WHITE
-        val fg = if (mood == Mood.NOT_SURE) Color.WHITE else Palette.BLACK
+        val bg = if (mood == Mood.NOT_SURE) Palette.INK else Color.WHITE
+        val fg = if (mood == Mood.NOT_SURE) Color.WHITE else Palette.INK
         val drop = DropView(context).apply { this.mood = mood; layoutParams = LinearLayout.LayoutParams(context.dp(48), context.dp(56)) }
         val text = TextView(context).apply {
-            this.text = say; setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); typeface = Typeface.DEFAULT_BOLD
-            setTextColor(fg); setPadding(context.dp(10), 0, context.dp(6), 0)
+            this.text = say; style(20f, 700, fg, head = true); setPadding(context.dp(10), 0, context.dp(6), 0)
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(text)
             if (actionLabel != null && onAction != null) addView(Button(context).apply {
-                this.text = actionLabel; isAllCaps = false; typeface = Typeface.DEFAULT_BOLD
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTextColor(Color.WHITE)
-                background = context.rounded(Palette.BLUE, 14); minimumHeight = context.dp(56); minHeight = context.dp(56)
+                this.text = actionLabel; isAllCaps = false; style(20f, 700, Color.WHITE, head = true)
+                background = context.rounded(Palette.BLUE, 100); minimumHeight = context.dp(56); minHeight = context.dp(56)
                 setOnClickListener { onAction() }
             })
         }
@@ -107,7 +107,7 @@ class Bubble(private val context: Context) {
         }
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = context.rounded(bg, 20, Palette.PALE_BLUE)
+            background = context.rounded(bg, 28, Palette.PALE)
             setPadding(context.dp(10), context.dp(6), context.dp(2), context.dp(6))
             addView(drop)
             addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -136,7 +136,7 @@ class Bubble(private val context: Context) {
         hide()
         val col = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = context.rounded(Color.WHITE, 24, Palette.PALE_BLUE)
+            background = context.rounded(Color.WHITE, 32, Palette.PALE)
             setPadding(context.dp(20), context.dp(16), context.dp(20), context.dp(20))
             elevation = context.dp(8).toFloat()
             val head = LinearLayout(context).apply {
