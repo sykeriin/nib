@@ -34,7 +34,9 @@ class NibService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var ink: InkView
-    private lateinit var brain: Brain
+    private lateinit var local: LocalBrain
+    private lateinit var cloud: CloudBrain
+    private val brain: Brain get() = if (settings.useCloud) cloud else local
     private lateinit var bubble: Bubble
     private lateinit var stop: StopPanel
     private lateinit var voice: Voice
@@ -66,7 +68,8 @@ class NibService : AccessibilityService() {
         settings = Settings(this)
         memory = MemoryStore(File(filesDir, "memory.json")) { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
         prices = runCatching { parseSavedPrices(assets.open("prices.json").bufferedReader().readText()) }.getOrDefault(emptyList())
-        brain = Brain(this)
+        local = LocalBrain(this)
+        cloud = CloudBrain(settings)
         bubble = Bubble(this)
         stop = StopPanel(this)
         voice = Voice(this) { settings.voice }
@@ -84,7 +87,12 @@ class NibService : AccessibilityService() {
         )
         refreshFloating()
         // Load the model now, not at the first question.
-        scope.launch { runCatching { brain.warmUp() }.onFailure { Log.e(TAG, "Model didn't load", it) } }
+        warmUp()
+    }
+
+    /** Load the phone model now, not at the first question. Not needed when the cloud model is on. */
+    fun warmUp() {
+        if (!settings.useCloud) scope.launch { runCatching { local.warmUp() }.onFailure { Log.e(TAG, "Model didn't load", it) } }
     }
 
     // ---- Hold volume-down to ask. A short press still lowers the volume. ----
@@ -120,11 +128,15 @@ class NibService : AccessibilityService() {
 
     // ---- Asking ----
     fun listen() {
+        voice.hush() // Nib never talks over you
         bubble.show(getString(R.string.say_listening), null, Mood.LISTENING, onClose = ::stopAll)
         startActivity(Intent(this, ListenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
     }
 
     fun onVoiceLevel(rms: Float) { /* the drop already breathes while listening */ }
+
+    /** Words appear as they are said, so you can see Nib heard you. */
+    fun onPartialSpeech(text: String) = bubble.show(text, null, Mood.LISTENING, onClose = ::stopAll)
 
     fun onDidntHear() {
         bubble.show(getString(R.string.say_didnt_hear), null, Mood.NOT_SURE, onClose = ::stopAll)
@@ -160,7 +172,7 @@ class NibService : AccessibilityService() {
                 .onFailure { Log.e(TAG, "Model failed", it) }.getOrNull()
             thinkingJob?.cancel()
             if (question == null) return@launch
-            if (reply == null) { say(getString(R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
+            if (reply == null) { say(getString(if (settings.useCloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
             val plan = parsePlan(reply, targets)
             when {
                 plan == null || (plan.strokes.isEmpty() && !plan.done) -> { // S5: say so, draw nothing.
@@ -505,7 +517,7 @@ class NibService : AccessibilityService() {
         if (::bubble.isInitialized) bubble.hide()
         if (::stop.isInitialized) stop.hide()
         if (::voice.isInitialized) voice.close()
-        if (::brain.isInitialized) brain.close()
+        if (::local.isInitialized) local.close()
         super.onDestroy()
     }
 

@@ -87,13 +87,40 @@
     <string name="setup_reads_title">What Nib reads</string>
     <string name="setup_reads">Nib reads the buttons and text on your screen, only when you ask, and to check pages for scams. It never reads password boxes.</string>
     <string name="setup_never_title">What Nib never does</string>
-    <string name="setup_never">It never taps, buys, sends or types for you. Your screen, pages and voice stay on this phone. It never says a page is safe.</string>
+    <string name="setup_never">It never taps, buys, sends or types for you. Your screen, pages and voice stay on this phone, unless you switch on the cloud model. It never says a page is safe.</string>
     <string name="setup_off">To turn it off: Settings, Accessibility, Nib, switch off.</string>
     <string name="setup_turn_title">Turn Nib on</string>
     <string name="setup_open_settings">Open accessibility settings</string>
     <string name="setup_switch_hint">Look for Nib in the list and turn the switch on. If it is grey, open Nib\'s app info, tap the three dots, then Allow restricted settings.</string>
     <string name="setup_next">Next</string>
     <string name="setup_done">Done</string>
+
+    <string name="setup_open_info">Switch is grey? Open app info</string>
+    <string name="say_cloud_failed">I couldn\'t reach the cloud model. Check Settings.</string>
+    <string name="home_guide">How Nib works</string>
+    <string name="home_guide_sub">What happens when you hold the key.</string>
+
+    <!-- Guide -->
+    <string name="guide_title">How Nib works</string>
+    <string name="guide_intro">Nib stays out of sight until you call it. You keep using your phone as normal.</string>
+    <string name="guide_1_title">Hold volume-down</string>
+    <string name="guide_1">In any app, hold it for half a second. A small ink drop appears. A quick press still lowers the volume.</string>
+    <string name="guide_2_title">Say what you want</string>
+    <string name="guide_2">For example, how do I send this photo to Leo? Your words show as you speak. The first time, Android asks for the microphone.</string>
+    <string name="guide_3_title">Tap what Nib circles</string>
+    <string name="guide_3">A blue circle goes round one button, with a short line beside it. You tap it. Nib never taps for you.</string>
+    <string name="guide_4_title">Follow to the end</string>
+    <string name="guide_4">The next circle appears on the next screen. To stop, press volume-down or the ✕.</string>
+    <string name="guide_other">Other things Nib does</string>
+    <string name="guide_price_title">Checking a price</string>
+    <string name="guide_price">On a product, hold the key and ask, is this a good price? Nib circles the price and shows the sum from saved prices.</string>
+    <string name="guide_scam_title">Red ink</string>
+    <string name="guide_scam">If a page asks for a code and something else is wrong, Nib strikes it out and buzzes. Call someone first, or leave. Nib can miss things.</string>
+    <string name="guide_paper_title">A page of maths</string>
+    <string name="guide_paper">Open Nib, photograph your working, fix any line it misread, and it circles the first one that does not follow.</string>
+    <string name="guide_trouble_title">If it does not respond</string>
+    <string name="guide_trouble">Check that Nib is still on. If the volume key does nothing, turn on the floating ask button in Settings. Let Nib run in the background in your battery settings.</string>
+    <string name="guide_got_it">Got it</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -105,6 +132,13 @@
     <string name="settings_help">How Nib helps</string>
     <string name="setup_voice">Say each step out loud</string>
     <string name="setup_button">Show a floating ask button</string>
+    <string name="settings_model">The model</string>
+    <string name="settings_model_note">Nib uses SmolLM3-3B on this phone. The cloud model sends your question and the names of the buttons on screen to the address below. Password boxes are never read, and the scam check stays on the phone.</string>
+    <string name="settings_use_cloud">Use a cloud model instead</string>
+    <string name="settings_cloud_url">Address (must start with https)</string>
+    <string name="settings_cloud_model">Model name</string>
+    <string name="settings_cloud_key">API key</string>
+    <string name="settings_cloud_https">The address must start with https.</string>
     <string name="settings_cards">My cards, for offers</string>
     <string name="settings_cards_hint">For example HDFC, Axis</string>
     <string name="home_sites">Saved sites (Nib stays quiet on these)</string>

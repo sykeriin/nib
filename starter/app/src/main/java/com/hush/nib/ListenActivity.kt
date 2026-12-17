@@ -41,13 +41,20 @@ class ListenActivity : Activity() {
             override fun onRmsChanged(rmsdB: Float) { NibService.instance?.onVoiceLevel(rmsdB) }
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onPartialResults(partialResults: android.os.Bundle?) {}
+            override fun onPartialResults(partialResults: android.os.Bundle?) {
+                val soFar = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (!soFar.isNullOrBlank() && !handed) NibService.instance?.onPartialSpeech(soFar)
+            }
             override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
         })
         recognizer?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true) // works in flight mode
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            // Taken from ALTER's voice loop: show partial words, and give people time to finish.
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag())
         })
     }
 

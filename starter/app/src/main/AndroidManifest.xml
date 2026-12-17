@@ -5,8 +5,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- ML Kit asks for the internet. Nib removes it, so pages, screens and voice cannot leave the phone. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Used only by the cloud model, which is off unless switched on in Settings. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
@@ -20,8 +20,6 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.Nib">
-        <uses-native-library android:name="libvndksupport.so" android:required="false" />
-        <uses-native-library android:name="libOpenCL.so" android:required="false" />
 
         <activity android:name=".HomeActivity" android:exported="true">
             <intent-filter>
@@ -32,6 +30,7 @@
         <activity android:name=".OnboardingActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".GuideActivity" android:exported="false" />
         <activity android:name=".ListenActivity" android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true" android:taskAffinity="" />
@@ -44,6 +43,11 @@
         <activity android:name=".DemoMessagesActivity" android:exported="false" />
         <activity android:name=".DemoListingActivity" android:exported="false" />
         <activity android:name=".DemoBankActivity" android:exported="false" />
+
+        <!-- ML Kit would send usage figures through these. Nib takes them out. -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" />
+        <service android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" tools:node="remove" />
+        <receiver android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver" tools:node="remove" />
 
         <service
             android:name=".NibService"

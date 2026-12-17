@@ -24,8 +24,6 @@ private fun Context.nibEnabled(): Boolean =
     AndroidSettings.Secure.getString(contentResolver, AndroidSettings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
         .orEmpty().contains("$packageName/")
 
-private fun Activity.openAccessibility() = startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
-
 /** The drop with a pen loop drawn round it: what Nib does, in one picture. The loop draws itself once. */
 class HeroView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -69,7 +67,11 @@ class HomeActivity : Activity() {
     }
 
     // Rebuilt on every return, so the on/off card is right after a trip to Android's settings.
-    override fun onResume() { super.onResume(); render() }
+    override fun onResume() {
+        super.onResume(); render()
+        // The first time Nib is on, show how it behaves.
+        if (nibEnabled() && !Settings(this).guideSeen) startActivity(Intent(this, GuideActivity::class.java))
+    }
 
     private fun render() {
         val on = nibEnabled()
@@ -95,7 +97,7 @@ class HomeActivity : Activity() {
             },
         ).apply {
             background = rounded(if (on) Palette.GREEN else Palette.INK, 24)
-            if (!on) addView(bigButton(getString(R.string.home_turn_on), Palette.SUN, Palette.INK) { openAccessibility() })
+            if (!on) addView(bigButton(getString(R.string.home_turn_on), Palette.SUN, Palette.INK) { openNibSwitch() })
         }
         setContentView(screen(column(
             top,
@@ -103,6 +105,7 @@ class HomeActivity : Activity() {
             titleText(getString(R.string.home_headline)).apply { style(34f, 800, head = true); gravity = Gravity.CENTER },
             bodyText(getString(R.string.home_sub), grey = true).apply { gravity = Gravity.CENTER },
             status,
+            choice(getString(R.string.home_guide), getString(R.string.home_guide_sub)) { startActivity(Intent(this, GuideActivity::class.java)) },
             choice(getString(R.string.home_paper), getString(R.string.home_paper_sub)) { startActivity(Intent(this, PageActivity::class.java)) },
             choice(getString(R.string.home_memory), getString(R.string.home_memory_sub)) { startActivity(Intent(this, MemoryActivity::class.java)) },
             choice(getString(R.string.home_demos), getString(R.string.home_demos_sub)) { startActivity(Intent(this, DemoActivity::class.java)) },
@@ -137,7 +140,8 @@ class OnboardingActivity : Activity() {
             )
             else -> listOf(
                 titleText(getString(R.string.setup_turn_title)), bodyText(getString(R.string.setup_switch_hint)),
-                bigButton(getString(R.string.setup_open_settings)) { openAccessibility() },
+                bigButton(getString(R.string.setup_open_settings)) { openNibSwitch() },
+                outlineButton(getString(R.string.setup_open_info)) { openAppInfo() },
             )
         }
         val col = column(*body.toTypedArray())
@@ -167,7 +171,22 @@ class SettingsActivity : Activity() {
         val cards = field(getString(R.string.settings_cards_hint), s.cards.joinToString(", "))
         val sites = field(getString(R.string.home_sites_hint), s.savedSites.joinToString("\n"), multiline = true)
 
+        val useCloud = toggle(getString(R.string.settings_use_cloud), s.useCloud) // off unless switched on
+        val cloudUrl = field(getString(R.string.settings_cloud_url), s.cloudUrl).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI }
+        val cloudModel = field(getString(R.string.settings_cloud_model), s.cloudModel)
+        val cloudKey = field(getString(R.string.settings_cloud_key), s.cloudKey).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val cloudFields = listOf(cloudUrl, cloudModel, cloudKey)
+        fun showCloud(on: Boolean) = cloudFields.forEach { it.visibility = if (on) View.VISIBLE else View.GONE }
+        showCloud(s.useCloud)
+        useCloud.setOnCheckedChangeListener { _, on -> showCloud(on) }
+
         val save = bigButton(getString(R.string.setup_save)) {
+            if (useCloud.isChecked && !isSafeCloudUrl(cloudUrl.text.toString())) {
+                Toast.makeText(this, R.string.settings_cloud_https, Toast.LENGTH_LONG).show()
+                return@bigButton
+            }
+            s.useCloud = useCloud.isChecked; s.cloudUrl = cloudUrl.text.toString()
+            s.cloudModel = cloudModel.text.toString(); s.cloudKey = cloudKey.text.toString()
             s.trustedName = name.text.toString(); s.trustedPhone = phone.text.toString(); s.ownerName = me.text.toString()
             s.textThem = textThem.isChecked; s.voice = voice.isChecked; s.floatingButton = floating.isChecked
             s.savedSites = sites.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -176,12 +195,15 @@ class SettingsActivity : Activity() {
             if (s.textThem && checkSelfPermission(android.Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
                 requestPermissions(arrayOf(android.Manifest.permission.SEND_SMS), 2)
             NibService.instance?.refreshFloating()
+            NibService.instance?.warmUp()
             Toast.makeText(this, R.string.setup_saved, Toast.LENGTH_SHORT).show()
         }
         setContentView(screen(column(
             titleText(getString(R.string.settings_title)),
             headText(getString(R.string.setup_who_title)), name, phone, me, textThem,
             headText(getString(R.string.settings_help)), voice, floating,
+            headText(getString(R.string.settings_model)), bodyText(getString(R.string.settings_model_note), grey = true),
+            useCloud, cloudUrl, cloudModel, cloudKey,
             headText(getString(R.string.settings_cards)), cards,
             headText(getString(R.string.home_sites)), sites,
             FrameLayout(this).apply { minimumHeight = dp(16) },

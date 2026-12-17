@@ -21,6 +21,22 @@ class Settings(context: Context) {
     var welcomed: Boolean
         get() = p.getBoolean("welcomed", false)
         set(v) { p.edit().putBoolean("welcomed", v).apply() }
+    var guideSeen: Boolean
+        get() = p.getBoolean("guideSeen", false)
+        set(v) { p.edit().putBoolean("guideSeen", v).apply() }
+    var useCloud: Boolean
+        get() = p.getBoolean("useCloud", false)
+        set(v) { p.edit().putBoolean("useCloud", v).apply() }
+    var cloudUrl: String
+        get() = p.getString("cloudUrl", null) ?: "https://router.huggingface.co/v1/chat/completions"
+        set(v) { p.edit().putString("cloudUrl", v.trim()).apply() }
+    var cloudModel: String
+        get() = p.getString("cloudModel", null) ?: "HuggingFaceTB/SmolLM3-3B"
+        set(v) { p.edit().putString("cloudModel", v.trim()).apply() }
+    /** Kept in the app's private storage, which is not backed up. Never logged. */
+    var cloudKey: String
+        get() = p.getString("cloudKey", "") ?: ""
+        set(v) { p.edit().putString("cloudKey", v.trim()).apply() }
     var voice: Boolean
         get() = p.getBoolean("voice", true)
         set(v) { p.edit().putBoolean("voice", v).apply() }

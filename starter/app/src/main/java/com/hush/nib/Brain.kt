@@ -1,56 +1,119 @@
 package com.hush.nib
 
 import android.content.Context
-import com.google.ai.edge.litertlm.Backend
-import com.google.ai.edge.litertlm.Content
-import com.google.ai.edge.litertlm.Contents
-import com.google.ai.edge.litertlm.ConversationConfig
-import com.google.ai.edge.litertlm.Engine
-import com.google.ai.edge.litertlm.EngineConfig
-import com.google.ai.edge.litertlm.SamplerConfig
+import android.net.Uri
+import android.os.ParcelFileDescriptor
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import org.nehuatl.llamacpp.LlamaAndroid
 
-/** The on-device model. One question at a time, always off the main thread. */
-class Brain(private val context: Context) {
+/** One question at a time, always off the main thread. The model only chooses; plain code checks the answer. */
+interface Brain {
+    suspend fun warmUp() {}
+    suspend fun ask(prompt: String): String
+    fun close() {}
+}
+
+private const val SYSTEM = "You are Nib. You point at one next step. You only reply with JSON."
+
+/** SmolLM3's chat format. /no_think and the empty think block stop it reasoning out loud first. */
+fun smolPrompt(user: String): String {
+    // Text copied off the screen must not be able to close our turn and start its own.
+    val safe = user.replace("<|", "< |")
+    return "<|im_start|>system\n$SYSTEM /no_think<|im_end|>\n<|im_start|>user\n$safe<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n"
+}
+
+fun stripThinking(reply: String): String = reply.replace(Regex("(?s)<think>.*?</think>"), "").trim()
+
+/** SmolLM3-3B on the phone, run by llama.cpp. Nothing leaves the device. */
+class LocalBrain(private val context: Context) : Brain {
     private val lock = Mutex()
-    private var engine: Engine? = null
+    private val llama by lazy { LlamaAndroid(context.contentResolver) }
+    private var id: Int? = null
 
-    /** Can take around 10 seconds the first time. Call it when Nib is switched on, not when someone asks. */
-    suspend fun warmUp() = lock.withLock { withContext(Dispatchers.IO) { ready() } ; Unit }
+    /** Can take a while the first time. Call it when Nib is switched on, not when someone asks. */
+    override suspend fun warmUp() = lock.withLock { withContext(Dispatchers.IO) { ready() }; Unit }
 
-    suspend fun ask(prompt: String): String = lock.withLock {
+    override suspend fun ask(prompt: String): String = lock.withLock {
         withContext(Dispatchers.IO) {
-            val config = ConversationConfig(
-                systemInstruction = Contents.of("You are Nib. You point at one next step. You only reply with JSON."),
-                samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0),
-            )
-            ready().createConversation(config).use { chat ->
-                chat.sendMessage(prompt).contents.contents
-                    .filterIsInstance<Content.Text>()
-                    .joinToString("") { it.text }
-            }
+            val result = llama.launchCompletion(
+                ready(),
+                mapOf(
+                    "prompt" to smolPrompt(prompt),
+                    "temperature" to 0.0, "top_k" to 1,
+                    "n_predict" to 96,
+                    "stop" to listOf("<|im_end|>"),
+                    "emit_partial_completion" to false,
+                ),
+            ) ?: error("The model did not answer")
+            stripThinking(result["text"] as? String ?: "")
         }
     }
 
-    private fun ready(): Engine = engine ?: run {
-        val model = File(context.getExternalFilesDir(null), "gemma-4-E2B-it.litertlm")
+    private fun ready(): Int = id ?: run {
+        val model = File(context.getExternalFilesDir(null), MODEL_FILE)
         check(model.exists()) { "Model missing. Push it to ${model.path}" }
-        Engine(
-            EngineConfig(
-                modelPath = model.path,
-                backend = Backend.GPU(),
-                visionBackend = Backend.GPU(),
-                cacheDir = context.cacheDir.path,
-            )
-        ).also { it.initialize(); engine = it }
+        val fd = ParcelFileDescriptor.open(model, ParcelFileDescriptor.MODE_READ_ONLY).detachFd()
+        val started = llama.startEngine(
+            mapOf(
+                "model" to Uri.fromFile(model).toString(), "model_fd" to fd,
+                "use_mmap" to false, "use_mlock" to false, "embedding" to false, "vocab_only" to false,
+                "n_ctx" to 4096, "n_batch" to 512, "n_threads" to 0, "n_gpu_layers" to 0,
+                "lora" to "", "lora_scaled" to 1.0, "rope_freq_base" to 0.0, "rope_freq_scale" to 0.0,
+            ),
+        ) {} ?: error("The model did not load")
+        (started["contextId"] as Number).toInt().also { id = it }
     }
 
-    fun close() {
-        engine?.close()
-        engine = null
+    override fun close() {
+        id?.let { runCatching { llama.releaseContext(it) } }
+        id = null
+    }
+
+    companion object { const val MODEL_FILE = "SmolLM3-Q4_K_M.gguf" }
+}
+
+/** An https address only: the question and the key are never sent in the clear. */
+fun isSafeCloudUrl(url: String): Boolean = runCatching {
+    val u = java.net.URI(url.trim())
+    u.scheme.equals("https", true) && !u.host.isNullOrBlank() && u.rawUserInfo == null
+}.getOrDefault(false)
+
+fun cloudRequest(model: String, prompt: String): String = JSONObject()
+    .put("model", model).put("temperature", 0).put("max_tokens", 120)
+    .put("messages", JSONArray()
+        .put(JSONObject().put("role", "system").put("content", "$SYSTEM /no_think"))
+        .put(JSONObject().put("role", "user").put("content", prompt)))
+    .toString()
+
+fun cloudReply(body: String): String =
+    stripThinking(JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"))
+
+/**
+ * Off unless switched on. Sends the question and the names of the buttons on screen to an
+ * OpenAI-style service you choose. Password boxes are never read, and the scam check stays on the phone.
+ */
+class CloudBrain(private val settings: Settings) : Brain {
+    override suspend fun ask(prompt: String): String = withContext(Dispatchers.IO) {
+        val url = settings.cloudUrl
+        check(isSafeCloudUrl(url)) { "The cloud address must start with https" }
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"; c.doOutput = true
+            c.instanceFollowRedirects = false // the key must not follow a redirect elsewhere
+            c.connectTimeout = 10_000; c.readTimeout = 20_000
+            c.setRequestProperty("Content-Type", "application/json")
+            if (settings.cloudKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${settings.cloudKey}")
+            c.outputStream.use { it.write(cloudRequest(settings.cloudModel, prompt).toByteArray()) }
+            check(c.responseCode in 200..299) { "Cloud model said ${c.responseCode}" }
+            cloudReply(c.inputStream.bufferedReader().use { it.readText() })
+        } finally { c.disconnect() }
     }
 }
