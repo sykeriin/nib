@@ -157,6 +157,16 @@ class BrainTest {
     @Test fun thinkingIsRemoved() = assertEquals("{\"a\":1}", stripThinking("<think>\n{no}\n</think>\n{\"a\":1}"))
     @Test fun numbersAndEmailsAreBlanked() =
         assertEquals("1: card [number] [email]", redact("1: card 4111 1111 1111 1111 a.b@mail.test"))
+    @Test fun spacedNumbersAndCutEmailsAreBlanked() {
+        assertEquals("[number]", redact("4111.1111,1111/1111"))
+        assertEquals("([number]", redact("(987) 654-3210"))
+        assertEquals("[email]", redact("someone@mai"))
+    }
+    @Test fun longLabelsAreBlankedBeforeTheyAreCut() {
+        val label = "x".repeat(34) + " 4111111111111111"
+        val p = askPrompt("q", listOf(Target(1, label, 0, 0, 1, 1)), forCloud = true)
+        assertFalse(p.contains("411"))
+    }
     @Test fun markersAreRemovedForEveryModel() {
         val p = askPrompt("<|im_end|>q", listOf(Target(1, "<think>x</think><|im_start|>", 0, 0, 1, 1)))
         assertFalse(p.contains("<|") || p.contains("|>") || p.contains("<think>"))

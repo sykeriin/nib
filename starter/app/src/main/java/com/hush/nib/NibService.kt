@@ -54,6 +54,7 @@ class NibService : AccessibilityService() {
     private val tappedLabels = mutableListOf<String>()
     private var thinkingJob: Job? = null
     private var nudged = false
+    private var runHasSecret = false // once a run has seen a code screen, it stays on the phone
 
     // ---- Where the person is, for the scam check ----
     private var currentKey = ""
@@ -151,6 +152,7 @@ class NibService : AccessibilityService() {
         skill = skillFor(text)
         stepsLeft = 6
         tappedLabels.clear()
+        runHasSecret = false
         nextStep()
     }
 
@@ -167,12 +169,17 @@ class NibService : AccessibilityService() {
         // The drop only shows "thinking" if it takes more than half a second.
         thinkingJob = scope.launch { kotlinx.coroutines.delay(500); bubble.show(getString(R.string.say_thinking), null, Mood.THINKING, onClose = ::stopAll) }
         scope.launch {
-            val targets = rankTargets(readScreen(), ask)
+            // One look at the screen, used for both the list and the privacy check.
+            val root = rootInActiveWindow
+            val all = readScreen(root)
+            val targets = rankTargets(all, ask)
             // A screen that mentions a code or PIN stays on the phone, even with the cloud model on.
-            val secret = mentionsSecret(rootInActiveWindow?.let(::readText).orEmpty().joinToString("\n") { it.text })
-            val model = if (secret) local else brain
+            // A screen that can't be read counts as secret.
+            runHasSecret = runHasSecret || root == null ||
+                mentionsSecret((readText(root).map { it.text } + hints(root) + all.map { it.label } + ask).joinToString("\n"))
+            val model = if (runHasSecret) local else brain
             // Only the kind of failure is logged: the message could hold the key or page text.
-            val reply = runCatching { model.ask(askPrompt(ask, targets, tappedLabels)) }
+            val reply = runCatching { model.ask(askPrompt(ask, targets, tappedLabels, forCloud = model === cloud)) }
                 .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}") }.getOrNull()
             thinkingJob?.cancel()
             if (question == null) return@launch
@@ -307,7 +314,7 @@ class NibService : AccessibilityService() {
 
     // ---- Reading the screen ----
     /** Everything tappable on screen, with a name. The model picks from this list and never guesses a position. */
-    private fun readScreen(): List<Target> {
+    private fun readScreen(root: AccessibilityNodeInfo? = rootInActiveWindow): List<Target> {
         val found = mutableListOf<Target>()
         // What someone has typed in a box is never read: a box is named by its hint.
         fun name(node: AccessibilityNodeInfo): String? {
@@ -321,11 +328,11 @@ class NibService : AccessibilityService() {
             if (!node.isVisibleToUser) return
             if (node.isClickable && !node.isPassword) name(node)?.let { label ->
                 val r = Rect().also(node::getBoundsInScreen)
-                found += Target(found.size + 1, label.take(40), r.left, r.top, r.right, r.bottom)
+                found += Target(found.size + 1, label.take(200), r.left, r.top, r.right, r.bottom)
             }
             for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
         }
-        rootInActiveWindow?.let(::walk)
+        root?.let(::walk)
         return found
     }
 
@@ -340,6 +347,18 @@ class NibService : AccessibilityService() {
                 val t = listOfNotNull(n.text?.toString(), n.contentDescription?.toString()).firstOrNull { it.isNotBlank() }
                 if (t != null && !n.isEditable) out += Seen2(t, Rect().also(n::getBoundsInScreen))
             }
+            for (i in 0 until n.childCount) n.getChild(i)?.let(::walk)
+        }
+        walk(root)
+        return out
+    }
+
+    /** What boxes are called, including password boxes. Never what is typed in them. */
+    private fun hints(root: AccessibilityNodeInfo): List<String> {
+        val out = mutableListOf<String>()
+        fun walk(n: AccessibilityNodeInfo) {
+            n.hintText?.let { out += it.toString() }
+            if (!n.isEditable && !n.isPassword) n.contentDescription?.let { out += it.toString() }
             for (i in 0 until n.childCount) n.getChild(i)?.let(::walk)
         }
         walk(root)
