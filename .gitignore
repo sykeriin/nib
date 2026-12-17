@@ -9,3 +9,4 @@ local.properties
 *.litertlm
 .idea/
 *.apk
+build.log
