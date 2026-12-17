@@ -39,7 +39,7 @@ The first time you ask, Android asks for the microphone.
 
 ## The cloud model (off by default)
 
-Settings → **The model** → **Use a cloud model instead**. Fill in an https address for an OpenAI-style chat service, a model name and your API key. Your question and the names of the buttons on screen are then sent there. Password boxes are never read, and the scam check stays on the phone.
+Settings → **The model** → **Use a cloud model instead**. Fill in an https address for an OpenAI-style chat service, a model name and your API key. Your question and the text on the buttons and rows on screen are then sent there, which can include names and message previews. Long numbers and email addresses are blanked first. Text you typed and password boxes are never read, and screens that mention a code or PIN stay on the phone.
 
 The address and model name filled in to start with (Hugging Face's router and SmolLM3-3B) are untested. Check that your provider serves the model you name.
 

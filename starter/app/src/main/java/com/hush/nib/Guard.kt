@@ -11,6 +11,9 @@ private val rushes = Regex(
     RegexOption.IGNORE_CASE,
 )
 
+/** A page with a code, PIN or CVV on it. Such a screen is never sent to the cloud. */
+fun mentionsSecret(text: String): Boolean = asksForCode.containsMatchIn(text)
+
 /** True when a page asks for a secret AND something else about it is wrong. One sign alone stays quiet. */
 fun looksLikeScam(pageText: String, cameFromMessageLink: Boolean, knownSite: Boolean): Boolean =
     !knownSite && asksForCode.containsMatchIn(pageText) &&

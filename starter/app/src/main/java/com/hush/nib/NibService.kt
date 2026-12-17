@@ -168,11 +168,15 @@ class NibService : AccessibilityService() {
         thinkingJob = scope.launch { kotlinx.coroutines.delay(500); bubble.show(getString(R.string.say_thinking), null, Mood.THINKING, onClose = ::stopAll) }
         scope.launch {
             val targets = rankTargets(readScreen(), ask)
-            val reply = runCatching { brain.ask(askPrompt(ask, targets, tappedLabels)) }
-                .onFailure { Log.e(TAG, "Model failed", it) }.getOrNull()
+            // A screen that mentions a code or PIN stays on the phone, even with the cloud model on.
+            val secret = mentionsSecret(rootInActiveWindow?.let(::readText).orEmpty().joinToString("\n") { it.text })
+            val model = if (secret) local else brain
+            // Only the kind of failure is logged: the message could hold the key or page text.
+            val reply = runCatching { model.ask(askPrompt(ask, targets, tappedLabels)) }
+                .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}") }.getOrNull()
             thinkingJob?.cancel()
             if (question == null) return@launch
-            if (reply == null) { say(getString(if (settings.useCloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
+            if (reply == null) { say(getString(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
             val plan = parsePlan(reply, targets)
             when {
                 plan == null || (plan.strokes.isEmpty() && !plan.done) -> { // S5: say so, draw nothing.
@@ -305,10 +309,14 @@ class NibService : AccessibilityService() {
     /** Everything tappable on screen, with a name. The model picks from this list and never guesses a position. */
     private fun readScreen(): List<Target> {
         val found = mutableListOf<Target>()
-        fun name(node: AccessibilityNodeInfo): String? =
-            node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
+        // What someone has typed in a box is never read: a box is named by its hint.
+        fun name(node: AccessibilityNodeInfo): String? {
+            if (node.isPassword) return null
+            if (node.isEditable) return node.hintText?.toString()?.takeIf { it.isNotBlank() } ?: "text box"
+            return node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
                 ?: node.text?.toString()?.takeIf { it.isNotBlank() }
                 ?: (0 until node.childCount).firstNotNullOfOrNull { i -> node.getChild(i)?.let(::name) }
+        }
         fun walk(node: AccessibilityNodeInfo) {
             if (!node.isVisibleToUser) return
             if (node.isClickable && !node.isPassword) name(node)?.let { label ->

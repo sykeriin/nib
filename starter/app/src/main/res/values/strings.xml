@@ -133,11 +133,12 @@
     <string name="setup_voice">Say each step out loud</string>
     <string name="setup_button">Show a floating ask button</string>
     <string name="settings_model">The model</string>
-    <string name="settings_model_note">Nib uses SmolLM3-3B on this phone. The cloud model sends your question and the names of the buttons on screen to the address below. Password boxes are never read, and the scam check stays on the phone.</string>
+    <string name="settings_model_note">Nib uses SmolLM3-3B on this phone. The cloud model sends your question and the text on the buttons and rows on screen, which can include names and message previews, to the address below. Long numbers and email addresses are blanked first. Text you typed and password boxes are never read, and screens that mention a code or PIN stay on the phone.</string>
     <string name="settings_use_cloud">Use a cloud model instead</string>
     <string name="settings_cloud_url">Address (must start with https)</string>
     <string name="settings_cloud_model">Model name</string>
     <string name="settings_cloud_key">API key</string>
+    <string name="settings_cloud_bad_key">The API key has spaces or odd characters in it.</string>
     <string name="settings_cloud_https">The address must start with https.</string>
     <string name="settings_cards">My cards, for offers</string>
     <string name="settings_cards_hint">For example HDFC, Axis</string>

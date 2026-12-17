@@ -96,6 +96,9 @@ fun cloudRequest(model: String, prompt: String): String = JSONObject()
 fun cloudReply(body: String): String =
     stripThinking(JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"))
 
+/** A key is printable ASCII with no spaces, or empty. */
+fun isValidKey(key: String): Boolean = key.all { it.code in 33..126 }
+
 /**
  * Off unless switched on. Sends the question and the names of the buttons on screen to an
  * OpenAI-style service you choose. Password boxes are never read, and the scam check stays on the phone.
@@ -104,6 +107,7 @@ class CloudBrain(private val settings: Settings) : Brain {
     override suspend fun ask(prompt: String): String = withContext(Dispatchers.IO) {
         val url = settings.cloudUrl
         check(isSafeCloudUrl(url)) { "The cloud address must start with https" }
+        check(isValidKey(settings.cloudKey)) { "The API key has spaces or odd characters in it" }
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"; c.doOutput = true
@@ -111,9 +115,12 @@ class CloudBrain(private val settings: Settings) : Brain {
             c.connectTimeout = 10_000; c.readTimeout = 20_000
             c.setRequestProperty("Content-Type", "application/json")
             if (settings.cloudKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${settings.cloudKey}")
-            c.outputStream.use { it.write(cloudRequest(settings.cloudModel, prompt).toByteArray()) }
+            c.outputStream.use { it.write(cloudRequest(settings.cloudModel, redact(prompt)).toByteArray()) }
             check(c.responseCode in 200..299) { "Cloud model said ${c.responseCode}" }
             cloudReply(c.inputStream.bufferedReader().use { it.readText() })
+        } catch (e: Exception) {
+            // Network and parser errors can quote headers or the reply, so pass on only their kind.
+            throw IllegalStateException("Cloud request failed (${e.javaClass.simpleName})")
         } finally { c.disconnect() }
     }
 }
