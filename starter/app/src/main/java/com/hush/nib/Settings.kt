@@ -21,6 +21,9 @@ class Settings(context: Context) {
     var welcomed: Boolean
         get() = p.getBoolean("welcomed", false)
         set(v) { p.edit().putBoolean("welcomed", v).apply() }
+    var crashSeenAt: Long
+        get() = p.getLong("crashSeenAt", 0)
+        set(v) { p.edit().putLong("crashSeenAt", v).apply() }
     var guideSeen: Boolean
         get() = p.getBoolean("guideSeen", false)
         set(v) { p.edit().putBoolean("guideSeen", v).apply() }

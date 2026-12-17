@@ -15,6 +15,7 @@
     </queries>
 
     <application
+        android:name=".NibApp"
         android:allowBackup="false"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"

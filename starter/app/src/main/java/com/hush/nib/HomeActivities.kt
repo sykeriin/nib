@@ -99,7 +99,7 @@ class HomeActivity : Activity() {
             background = rounded(if (on) Palette.GREEN else Palette.INK, 24)
             if (!on) addView(bigButton(getString(R.string.home_turn_on), Palette.SUN, Palette.INK) { openNibSwitch() })
         }
-        setContentView(screen(column(
+        val home = column(
             top,
             HeroView(this).apply { layoutParams = LinearLayout.LayoutParams(-1, dp(190)).apply { topMargin = dp(18) } },
             titleText(getString(R.string.home_headline)).apply { style(34f, 800, head = true); gravity = Gravity.CENTER },
@@ -109,7 +109,17 @@ class HomeActivity : Activity() {
             choice(getString(R.string.home_paper), getString(R.string.home_paper_sub)) { startActivity(Intent(this, PageActivity::class.java)) },
             choice(getString(R.string.home_memory), getString(R.string.home_memory_sub)) { startActivity(Intent(this, MemoryActivity::class.java)) },
             choice(getString(R.string.home_demos), getString(R.string.home_demos_sub)) { startActivity(Intent(this, DemoActivity::class.java)) },
-        )))
+        )
+        if (Diagnostics.hasProblem(this)) home.addView(card(
+            TextView(this).apply { text = getString(R.string.crash_title); style(20f, 700, head = true) },
+            bodyText(getString(R.string.crash_body), grey = true),
+            bigButton(getString(R.string.crash_send)) { Diagnostics.share(this) },
+            outlineButton(getString(R.string.crash_clear)) {
+                Diagnostics.crashFile(this).delete(); Diagnostics.loadingMarker(this).delete()
+                Settings(this).crashSeenAt = System.currentTimeMillis(); render()
+            },
+        ), 1) // near the top, where it will be seen
+        setContentView(screen(home))
     }
 }
 

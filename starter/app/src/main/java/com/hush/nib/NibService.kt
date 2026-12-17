@@ -93,7 +93,8 @@ class NibService : AccessibilityService() {
 
     /** Load the phone model now, not at the first question. Not needed when the cloud model is on. */
     fun warmUp() {
-        if (!settings.useCloud) scope.launch { runCatching { local.warmUp() }.onFailure { Log.e(TAG, "Model didn't load", it) } }
+        if (settings.useCloud || Diagnostics.loadingMarker(this).exists()) return
+        scope.launch { runCatching { local.warmUp() }.onFailure { Log.e(TAG, "Model didn't load", it) } }
     }
 
     // ---- Hold volume-down to ask. A short press still lowers the volume. ----

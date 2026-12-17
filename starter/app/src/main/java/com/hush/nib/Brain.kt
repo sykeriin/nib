@@ -60,6 +60,7 @@ class LocalBrain(private val context: Context) : Brain {
     private fun ready(): Int = id ?: run {
         val model = File(context.getExternalFilesDir(null), MODEL_FILE)
         check(model.exists()) { "Model missing. Push it to ${model.path}" }
+        Diagnostics.loadingMarker(context).writeText("loading") // a native crash leaves this behind
         val fd = ParcelFileDescriptor.open(model, ParcelFileDescriptor.MODE_READ_ONLY).detachFd()
         val started = llama.startEngine(
             mapOf(
@@ -68,7 +69,9 @@ class LocalBrain(private val context: Context) : Brain {
                 "n_ctx" to 4096, "n_batch" to 512, "n_threads" to 0, "n_gpu_layers" to 0,
                 "lora" to "", "lora_scaled" to 1.0, "rope_freq_base" to 0.0, "rope_freq_scale" to 0.0,
             ),
-        ) {} ?: error("The model did not load")
+        ) {}
+        Diagnostics.loadingMarker(context).delete()
+        checkNotNull(started) { "The model did not load" }
         (started["contextId"] as Number).toInt().also { id = it }
     }
 
