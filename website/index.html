@@ -4,401 +4,203 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nib, an AI pen for your phone</title>
-<meta name="description" content="Nib draws the next step when you're stuck, circles the price when you're deciding, and uses red ink when you're in danger. The AI runs on the phone itself.">
-<meta name="theme-color" content="#14161C">
+<meta name="description" content="Ask for help and Nib draws on your real screen: the button to tap, the mistake to fix, the scam to leave. The AI runs on the phone itself.">
+<meta name="theme-color" content="#EDF1FE">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/noto-serif-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<canvas id="water" aria-hidden="true"></canvas>
 <canvas id="ink3d" aria-hidden="true"></canvas>
 
 <header class="bar">
-  <a class="brand" href="#top" aria-label="Nib, back to the top">
+  <a class="brand" href="#top" aria-label="Nib by Team Hush, back to the top">
     <svg viewBox="0 0 100 100" aria-hidden="true"><path class="m-drop" d="M50 17C57 31 72 42 72 59a22 22 0 0 1-44 0C28 42 43 31 50 17Z"/><g class="m-eyes"><ellipse cx="42.500" cy="60" rx="3.600" ry="5.400"/><ellipse cx="57.500" cy="60" rx="3.600" ry="5.400"/></g><path class="m-ring" pathLength="1" d="M39 9C62 2 91 18 94 46S76 95 49 95 5 76 6 48 26 7 60 8"/></svg>
-    <span>Nib</span>
+    <span>Nib</span><small>by Team Hush</small>
   </a>
   <nav aria-label="Main">
-    <a href="#moments">What it does</a>
-    <a href="#maths">Try it</a>
     <a href="#inside">How it works</a>
-    <a href="#status">Progress</a>
+    <a href="#play">Try it</a>
     <a class="nav-git" data-github href="https://github.com/sykeriin/nib">GitHub</a>
   </nav>
 </header>
 
 <main id="main">
 
-<section class="ch hero night" id="top">
+<section class="hero" id="top">
   <div class="in hero-in">
+    <h1>Other AIs talk.<br>Nib points.</h1>
     <div class="hero-copy">
-      <p class="hero-team">Team Hush</p>
-      <h1>Nib is an AI pen for your phone</h1>
-      <p class="lead">It draws the next step when you’re stuck, circles the price when you’re deciding, and uses red ink when you’re in danger.</p>
+      <p class="lead">Nib is an AI pen for your phone. Ask for help and it draws on your real screen: the button to tap, the mistake to fix, the scam to leave.</p>
       <div class="acts">
-        <a class="btn" href="#maths">Try the pen</a>
-        <a class="btn quiet" href="https://docs.google.com/presentation/d/1qXMUutt38wJxFIbKENvVn17dSWk-kvJf/edit?usp=sharing&amp;ouid=106171953138831897489&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener noreferrer">View the presentation</a>
-        <a class="btn quiet" data-github href="https://github.com/sykeriin/nib">GitHub</a>
+        <a class="btn" href="https://docs.google.com/presentation/d/1qXMUutt38wJxFIbKENvVn17dSWk-kvJf/edit?usp=sharing&amp;ouid=106171953138831897489&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener noreferrer">View the presentation</a>
+        <a class="btn quiet" data-github href="https://github.com/sykeriin/nib">See the code</a>
       </div>
     </div>
-    <button class="spot hero-spot" data-mood="listen" data-ring aria-describedby="mood-line">
-      <span class="vh">Poke Nib</span>
-      <svg class="flat-drop" viewBox="20 12 60 74" aria-hidden="true"><path d="M50 17C57 31 72 42 72 59a22 22 0 0 1-44 0C28 42 43 31 50 17Z" fill="#3D5AFE"/><ellipse cx="42.500" cy="60" rx="3.600" ry="5.400" fill="#fff"/><ellipse cx="57.500" cy="60" rx="3.600" ry="5.400" fill="#fff"/></svg>
-    </button>
-    <p class="mood-line" id="mood-line" aria-live="polite">Nib is listening. Give it a poke.</p>
+    <div class="ask" id="ask">
+      <h2>Ask this page something</h2>
+      <div class="chips"><button data-ask="deck">Is there a deck?</button><button data-ask="inside">How does it work?</button><button data-ask="git">Where’s the code?</button></div>
+      <p class="readout" id="readout" role="status">Nib reads the buttons, picks one, and points.</p>
+    </div>
+    <div class="spot hero-spot" data-mood="listen" aria-hidden="true"><svg class="flat-drop" viewBox="20 12 60 74" aria-hidden="true"><path d="M50 17C57 31 72 42 72 59a22 22 0 0 1-44 0C28 42 43 31 50 17Z" fill="#3D5AFE"/><ellipse cx="42.500" cy="60" rx="3.600" ry="5.400" fill="#fff"/><ellipse cx="57.500" cy="60" rx="3.600" ry="5.400" fill="#fff"/></svg></div>
   </div>
 </section>
 
-<section class="ch white" id="why">
-  <div class="in why">
-    <h2>Nobody can see her screen</h2>
-    <div class="why-mom">
-      <div class="chat" data-ui>
-        <p class="them">How do I send you the photo?</p>
-        <p class="me">Just tap the share thing. The little arrow.</p>
-        <p class="them">There’s no arrow. Never mind, it’s fine.</p>
-      </div>
-      <p>This is your mom. She’s 67, and she has a smartphone. She stops asking, not because she can’t learn, but because words can’t point.</p>
+<section class="wall" id="wall" aria-label="What other AIs do">
+  <div class="stage">
+    <p class="vh">Ask most AIs how to send a photo and you get a long essay. Nib says three words and circles the button.</p>
+    <p class="essay" aria-hidden="true"><i>To</i> <i>send</i> <i>a</i> <i>photo,</i> <i>first</i> <i>open</i> <i>the</i> <i>Photos</i> <i>app</i> <i>and</i> <i>find</i> <i>the</i> <i>image</i> <i>you</i> <i>would</i> <i>like</i> <i>to</i> <i>share.</i> <i data-k>Tap</i> <i>the</i> <i>image</i> <i>once</i> <i>to</i> <i>view</i> <i>it</i> <i>in</i> <i>full</i> <i>screen.</i> <i>Next,</i> <i>look</i> <i>for</i> <i>the</i> <i>share</i> <i>icon,</i> <i>which</i> <i>is</i> <i>usually</i> <i>shown</i> <i>as</i> <i>three</i> <i>connected</i> <i>dots</i> <i>or</i> <i>an</i> <i>arrow.</i> <i>It</i> <i>is</i> <i>typically</i> <i>found</i> <i>near</i> <i>the</i> <i>bottom</i> <i>of</i> <i>the</i> <i>screen,</i> <i>although</i> <i data-k>this</i> <i>can</i> <i>vary</i> <i>depending</i> <i>on</i> <i>your</i> <i>device</i> <i>and</i> <i>software</i> <i>version.</i> <i>Selecting</i> <i>it</i> <i>opens</i> <i>the</i> <i>share</i> <i>sheet.</i> <i>From</i> <i>there,</i> <i>choose</i> <i>a</i> <i>messaging</i> <i>app</i> <i>from</i> <i>the</i> <i>list,</i> <i>or</i> <i>pick</i> <i>the</i> <i data-k>one</i> <i>you</i> <i>use</i> <i>most</i> <i>often.</i> <i>If</i> <i>you</i> <i>can’t</i> <i>see</i> <i>it,</i> <i>try</i> <i>scrolling</i> <i>sideways</i> <i>or</i> <i>selecting</i> <i>More.</i> <i>Then</i> <i>search</i> <i>for</i> <i>your</i> <i>contact</i> <i>by</i> <i>name,</i> <i>confirm</i> <i>your</i> <i>choice</i> <i>and</i> <i>press</i> <i>Send.</i> <i>Please</i> <i>note</i> <i>that</i> <i>larger</i> <i>files</i> <i>may</i> <i>take</i> <i>longer</i> <i>to</i> <i>upload,</i> <i>and</i> <i>that</i> <i>some</i> <i>apps</i> <i>reduce</i> <i>image</i> <i>quality.</i> <i>If</i> <i>the</i> <i>photo</i> <i>does</i> <i>not</i> <i>arrive,</i> <i>check</i> <i>your</i> <i>connection,</i> <i>restart</i> <i>the</i> <i>app,</i> <i>and</i> <i>repeat</i> <i>the</i> <i>steps</i> <i>above.</i> <i>Would</i> <i>you</i> <i>like</i> <i>me</i> <i>to</i> <i>explain</i> <i>how</i> <i>to</i> <i>create</i> <i>a</i> <i>shared</i> <i>album</i> <i>instead?</i></p>
+    <div class="three">
+      <h2 aria-label="Tap this one"><span>Tap</span> <span>this</span> <span>one</span></h2>
+      <p class="lead">Same question. Nib’s whole answer.</p>
     </div>
-    <div class="why-kid">
-      <div class="wall" data-ui>
-        <p class="wall-text" aria-hidden="true">To expand the expression, apply the distributive property, which states that a(b − c) = ab − ac. In this case a = 3, b = x and c = 2. Multiply the term outside the bracket by the first term inside it, and then by the second term inside it, taking care to preserve the sign of each. Failing to distribute across all terms is a common error and will produce an expression that is not equivalent to the original.</p>
-        <svg class="visit" viewBox="0 0 420 190" role="img" aria-label="3 times x minus 2, with two arrows from the 3: one to the x and one to the 2">
-          <text x="20" y="160">3(x − 2)</text>
-          <g class="pen"><path pathLength="1" d="M46 92C62 38 118 36 138 94"/><path pathLength="1" d="M124 82l15 13 8-18"/><path pathLength="1" d="M40 88C66 -8 226 -8 262 90"/><path pathLength="1" d="M246 80l17 12 6-20"/></g>
-        </svg>
-      </div>
-      <p>This is your kid. The AI sent a wall of text. Someone with a pen fixes it in two arrows: the 3 visits both.</p>
-    </div>
-    <dl class="nums">
-      <div><dt>90%</dt><dd>of adults aged 60 and over own a smartphone</dd></div>
-      <div><dt>~70%</dt><dd>of older adults need someone to help them with a new device</dd></div>
-      <div><dt>44M</dt><dd>more teachers are needed worldwide by 2030</dd></div>
-      <div><dt>40%</dt><dd>of people can’t get education in a language they understand</dd></div>
-    </dl>
+    <svg class="ink" aria-hidden="true"></svg>
+    <div class="spot wall-spot" data-mood="wait" aria-hidden="true"></div>
   </div>
 </section>
 
-<section class="ch pale pin" id="moments" data-hold="3">
-  <div class="stage moments">
-    <div class="in moments-in">
-      <div class="moments-copy">
-        <h2>One pen for three moments</h2>
-        <ol class="beats">
-          <li class="on"><h3>You’re stuck</h3><p>Nib circles the next thing to tap, says it out loud, and waits. She taps it herself, so next time she may not need to ask.</p></li>
-          <li><h3>You’re deciding</h3><p>It circles the price and tells you what it found. Same SSD, 4K less, from a seller that checks out. You still tap the button.</p></li>
-          <li><h3>You’re in danger</h3><p>It strikes the page out in red and slows you down. Mom keeps her code, and Leo hears about it.</p></li>
-        </ol>
-      </div>
-      <div class="phone-wrap">
-        <div class="phone" id="phone">
-          <div class="edge"></div><div class="edge"></div><div class="edge"></div><div class="edge"></div><div class="edge"></div><div class="edge"></div><div class="edge"></div><div class="edge"></div>
-          <div class="face" data-ui>
-            <div class="scr on" id="scr-stuck">
-              <div class="sub on" data-say="Tap the arrow at the bottom">
-                <div class="photo"><i class="sun"></i><i class="hill a"></i><i class="hill b"></i></div>
-                <div class="tools"><span class="tool" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11Z"/></svg></span><button class="tool hit" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg></button><span class="tool" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></span></div>
-              </div>
-              <div class="sub" data-say="Now tap Leo">
-                <h4>Share with</h4>
-                <div class="people"><span><i>A</i>Ana</span><button class="hit"><i>L</i>Leo</button><span><i>S</i>Sam</span></div>
-              </div>
-              <div class="sub" data-say="Tap send">
-                <h4>Leo</h4>
-                <div class="photo small"><i class="sun"></i><i class="hill a"></i><i class="hill b"></i></div>
-                <div class="send"><span>Message</span><button class="hit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12 20 4l-5 16-3-7-8-1Z"/></svg></button></div>
-              </div>
-              <div class="sub" data-say="You did it!">
-                <h4>Leo</h4>
-                <div class="photo small sent"><i class="sun"></i><i class="hill a"></i><i class="hill b"></i></div>
-                <button class="again">Send another</button>
-              </div>
-            </div>
-            <div class="scr" id="scr-buy">
-              <div class="ssd"><b>1 TB</b></div>
-              <h4>1 TB SSD</h4><p>4.4 stars. Good enough?</p>
-              <p class="price"><span class="hit">14K</span></p>
-              <span class="buy">Buy now</span>
-            </div>
-            <div class="scr" id="scr-bank">
-              <h4>Verify your account</h4><p>Enter the 6-digit code we sent</p>
-              <div class="code hit"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <span class="call">Call Leo first</span><span class="leave">Leave this page</span><span class="cont">Continue with fingerprint</span>
-            </div>
-            <svg class="ink" aria-hidden="true"></svg>
-            <p class="say" aria-live="polite">Tap the arrow at the bottom</p>
-          </div>
+<section class="inside" id="inside">
+  <div class="in inside-head">
+    <h2>One question, 1.2 seconds</h2>
+    <p class="lead">Keep scrolling. The phone comes apart.</p>
+  </div>
+  <div class="trace" id="trace">
+    <div class="stage">
+      <canvas id="phone3d" aria-hidden="true"></canvas>
+      <div class="steps">
+        <div class="step"><h3>She holds a key and asks</h3><p>Volume down, in any app. Android’s accessibility service hands Nib the screen she’s on.</p><code>NibService.kt</code></div>
+        <div class="step"><h3>It reads buttons, not pixels</h3><p>Up to 60 things she could tap become one numbered list. Password boxes never make the list.</p><code>NibService.kt</code></div>
+        <div class="step"><h3>Gemma answers with a number</h3><p>Gemma 4 E2B runs on the phone’s own GPU. It picks from the list, so it can’t invent a place on the screen.</p><code>Brain.kt</code></div>
+        <div class="step"><h3>Plain code checks the AI</h3><p>Not on the list? Unknown ink? A link in the words? Then nothing gets drawn.</p><code>Plan.kt</code></div>
+        <div class="step"><h3>The ink lands on the button</h3><p>It sits on a see-through layer over the app. Her finger goes straight through it.</p><code>InkView.kt</code></div>
+        <div class="step"><h3>She taps it herself</h3><p>Nib saves one plain sentence about it on the phone. Next time, it helps a little less.</p><code>Memory.kt</code></div>
+        <div class="step" data-live>
+          <h3>All of it fits in the phone</h3>
+          <p id="layer-note" role="status">The AI, the rules and the memory live here, not on a server. Tap a layer.</p>
+        </div>
+        <div class="step" data-live>
+          <h3>It uses the whole phone</h3>
+          <p id="part-note" role="status">Pick a part. The phone turns to show it.</p>
+          <div class="chips" id="parts"><button data-part="chip">Chip</button><button data-part="key">Volume key</button><button data-part="screen">Screen</button><button data-part="camera">Cameras</button><button data-part="finger">Fingerprint</button><button data-part="haptic">Haptics</button><button data-part="ir">Infrared</button></div>
         </div>
       </div>
+      <div class="labels" id="labels">
+        <button>Ink</button><button>Your app</button><button>Reader</button><button>Rules</button><button>Gemma 4</button><button>Memory</button>
+      </div>
+      <p class="clock" id="clock" aria-hidden="true"><b>0.0</b><span>seconds, estimated from Google’s figures for Gemma</span></p>
     </div>
   </div>
 </section>
 
-<section class="ch white" id="maths">
-  <div class="in maths">
-    <div class="maths-copy">
-      <h2>It finds the slip, not the answer</h2>
-      <p class="lead">Fix line two, or write your own. This is the same checker that runs in the app.</p>
-      <p>Nib solves every line for x. The first line that gives a different answer is where things went wrong, so that’s where the circle goes. The AI never does the sums.</p>
-      <div class="spot" data-mood="wait" id="maths-spot" aria-hidden="true"></div>
+<section class="play" id="play">
+  <div class="in">
+    <div class="play-head">
+      <h2>Now try to break it</h2>
+      <div class="spot" id="play-spot" data-mood="wait" aria-hidden="true"></div>
     </div>
-    <div class="paper" data-ui>
-      <div class="lines" id="lines">
+    <div class="tabs" role="tablist" aria-label="Things to try">
+      <button role="tab" id="t-maths" aria-controls="p-maths" aria-selected="true">Fix the maths</button>
+      <button role="tab" id="t-price" aria-controls="p-price" aria-selected="false" tabindex="-1">Check a price</button>
+      <button role="tab" id="t-scam" aria-controls="p-scam" aria-selected="false" tabindex="-1">Write a scam</button>
+      <button role="tab" id="t-reply" aria-controls="p-reply" aria-selected="false" tabindex="-1">Be the AI</button>
+    </div>
+
+    <div class="pane" role="tabpanel" id="p-maths" aria-labelledby="t-maths">
+      <div class="lines" id="lines" data-ui>
         <input aria-label="Line 1" value="3(x − 2) = 12" spellcheck="false" autocomplete="off">
         <input aria-label="Line 2" value="3x − 2 = 12" spellcheck="false" autocomplete="off">
         <input aria-label="Line 3" value="3x = 14" spellcheck="false" autocomplete="off">
         <input aria-label="Line 4" value="" spellcheck="false" autocomplete="off">
         <svg class="ink" aria-hidden="true"></svg>
       </div>
-      <p class="note" id="maths-note" role="status">Look at the bracket. Did everything inside get multiplied?</p>
-      <div class="chips"><button data-set="3(x − 2) = 12|3x − 2 = 12|3x = 14|">A bracket slip</button><button data-set="x/2 + 1 = 4|x + 1 = 8|x = 7|">A division slip</button><button data-set="3(x − 2) = 12|3x − 6 = 12|3x = 18|x = 6">All correct</button></div>
-    </div>
-  </div>
-</section>
-
-<section class="ch sun" id="price">
-  <div class="in price">
-    <h2>Check before you pay</h2>
-    <div class="verdict" id="verdict" role="status"><p class="v-title">Same one, 10K elsewhere</p><p class="v-sum"></p><p class="v-seller"></p></div>
-    <div class="knobs">
-      <label class="range"><span>Price on your screen</span><output id="p-out">14,000</output><input id="p-seen" type="range" min="8000" max="18000" step="500" value="14000"></label>
-      <fieldset><legend>Size on your screen</legend><label><input type="radio" name="size" value="1 TB" checked><span>1 TB</span></label><label><input type="radio" name="size" value="2 TB"><span>2 TB</span></label></fieldset>
-      <fieldset><legend>Your card has the offer</legend><label><input type="radio" name="card" value="1" checked><span>Yes</span></label><label><input type="radio" name="card" value=""><span>No</span></label></fieldset>
-      <fieldset><legend>Seller’s rating</legend><label><input type="radio" name="stars" value="4.5" checked><span>4.5 stars</span></label><label><input type="radio" name="stars" value="3.2"><span>3.2 stars</span></label></fieldset>
-    </div>
-    <ul class="price-facts">
-      <li><h3>Is it the same one?</h3><p>Brand, model and size must all match. If they don’t, Nib says it isn’t sure.</p></li>
-      <li><h3>What will you really pay?</h3><p>Delivery goes on, and only offers for cards you own come off.</p></li>
-      <li><h3>Is the seller any good?</h3><p>At least 4 stars, 7 days to return and a year of warranty.</p></li>
-    </ul>
-    <p class="price-note">62% of shoppers surveyed have regretted an impulse buy. In another study, a short pause meant 57% fewer openings of distracting apps. Nib never buys for you. Prices here are examples.</p>
-  </div>
-</section>
-
-<section class="ch night" id="danger">
-  <div class="in danger">
-    <div class="danger-copy">
-      <h2>Red ink means stop</h2>
-      <p class="lead">Write the page a scammer would send. Nib’s rule looks for a code request, a rush, and how you got there.</p>
-      <label class="msg"><span>What the page says</span><textarea id="g-text" rows="4" spellcheck="false">Your account is locked. Verify within 30 minutes or lose access. Enter the 6-digit code we sent.</textarea></label>
-      <div class="switches">
-        <label><input type="checkbox" id="g-msg" checked><span>It opened from a link in a message</span></label>
-        <label><input type="checkbox" id="g-known"><span>It’s a site you already trust</span></label>
+      <div class="out">
+        <p class="big" id="maths-note" role="status">Look at the bracket. Did everything inside get multiplied?</p>
+        <p>It circles the first wrong line and never gives the answer. Fix it, or write your own.</p>
+        <div class="chips"><button data-set="x/2 + 1 = 4|x + 1 = 8|x = 7|">Another slip</button><button data-set="3(x − 2) = 12|3x − 6 = 12|3x = 18|x = 6">All correct</button></div>
       </div>
-      <div class="chips"><button data-text="Your account is locked. Verify within 30 minutes or lose access. Enter the 6-digit code we sent." data-msg="1">Fake bank</button><button data-text="URGENT: your parcel is blocked. Share your PIN to release it." data-msg="1">Fake parcel</button><button data-text="Your order is on its way. It should arrive on Thursday.">Normal message</button></div>
     </div>
-    <div class="alarm" id="alarm" role="status">
-      <div class="spot" data-mood="danger" id="danger-spot" aria-hidden="true"></div>
-      <p class="a-title">Stop. Your bank will never ask for this code.</p>
-      <p class="a-why">This page asks for a code, and it’s rushing you.</p>
-      <div class="a-btns" data-ui aria-hidden="true"><span>Call Leo first</span><span>Leave this page</span><span>Continue with fingerprint</span></div>
-    </div>
-    <div class="danger-more">
-      <p class="huge">$7.7B</p>
-      <p>lost to scams by people aged 60 and over in 2025, about 60% more than the year before.</p>
-      <p>Rules make this call, not the AI, so it doesn’t wait for a model to think. Going on takes a fingerprint: a pause while someone is rushing her. If the family link is on, Leo gets one line: “Nib paused a code request on Mom’s phone. You may want to call.” Nib never says a page is safe.</p>
-    </div>
-  </div>
-</section>
 
-<section class="ch blue" id="anything">
-  <div class="in any-head">
-    <h2>Point it at almost anything</h2>
-    <p class="lead">The model never makes a picture. It writes a short list of strokes, and the phone draws them while it talks. These are where the pen goes next.</p>
-  </div>
-  <div class="strip cards">
-    <div class="static-examples">
-      <ul>
-        <li class="c-moon"><svg viewBox="0 0 320 220" aria-hidden="true"><circle cx="62" cy="110" r="34" fill="#FFC53D"/><g class="y"><path d="M112 84l50 10M112 110h50M112 136l50-10"/></g><circle cx="238" cy="110" r="52" fill="#5E6778"/><path d="M238 58a52 52 0 0 0 0 104Z" fill="#fff"/></svg><h3>Why does the moon change?</h3><p>Draws the lit side, then asks you where it’s full.</p></li>
-        <li class="c-chord"><svg viewBox="0 0 320 220" aria-hidden="true"><path d="M85 30v170M115 30v170M145 30v170M175 30v170M205 30v170M235 30v170M85 30h150M85 72h150M85 114h150M85 156h150" stroke="#B9C4FF" stroke-width="3" fill="none"/><circle cx="205" cy="51" r="15" fill="#FFC53D"/><circle cx="145" cy="93" r="15" fill="#FFC53D"/><circle cx="115" cy="135" r="15" fill="#FFC53D"/></svg><h3>Your first C chord</h3><p>Hears the muted string: “Press with your fingertip.”</p></li>
-        <li class="c-pill"><svg viewBox="0 0 320 220" aria-hidden="true"><rect x="50" y="48" width="220" height="124" fill="#fff"/><rect x="50" y="48" width="220" height="32" fill="#12B886"/><text x="70" y="126" fill="#14161C" font-size="25">2 tablets</text><text x="70" y="153" fill="#14161C" font-size="19">after food</text><ellipse cx="126" cy="130" rx="76" ry="36" transform="rotate(-3 126 130)" fill="none" stroke="#3D5AFE" stroke-width="5"/></svg><h3>The medicine box</h3><p>Circles the dose and reads it aloud.</p></li>
-        <li class="c-ac"><svg viewBox="0 0 320 220" aria-hidden="true"><rect x="112" y="18" width="96" height="186" rx="14" fill="#fff"/><rect x="126" y="34" width="68" height="46" fill="#B9C4FF"/><text x="139" y="67" fill="#14161C" font-size="28">24°</text><g fill="#5E6778"><circle cx="141" cy="108" r="12"/><circle cx="179" cy="108" r="12"/><circle cx="141" cy="142" r="12"/><circle cx="141" cy="176" r="12"/><circle cx="179" cy="176" r="12"/></g><circle cx="179" cy="142" r="12" fill="#12B886"/><path d="M286 96C262 92 236 106 206 134M208 114l-4 22 22-2" fill="none" stroke="#FFC53D" stroke-width="5"/></svg><h3>The AC remote</h3><p>Labels it, or sends “set it to 24” by infrared.</p></li>
-        <li class="c-tyre"><svg viewBox="0 0 320 220" aria-hidden="true"><circle cx="150" cy="110" r="84" fill="#14161C"/><circle cx="150" cy="110" r="52" fill="#EEF1F6"/><circle cx="150" cy="110" r="12" fill="#5E6778"/><g fill="#5E6778"><circle cx="150" cy="78" r="6"/><circle cx="180" cy="100" r="6"/><circle cx="169" cy="136" r="6"/><circle cx="131" cy="136" r="6"/><circle cx="120" cy="100" r="6"/></g><path d="M206 30c44 18 62 62 46 108M236 122l15 19 17-17" fill="none" stroke="#FFC53D" stroke-width="6"/></svg><h3>A flat tyre</h3><p>Which lever, and which way to turn it.</p></li>
-        <li class="c-word"><svg viewBox="0 0 320 220" aria-hidden="true"><path d="M88 90h110v54a34 34 0 0 1-34 34h-42a34 34 0 0 1-34-34Z" fill="#fff"/><path d="M198 104h16a18 18 0 0 1 0 36h-16" fill="none" stroke="#fff" stroke-width="11"/><text x="214" y="60" fill="#FFC53D" font-size="34">la taza</text><path d="M232 70c-6 14-22 24-40 28" fill="none" stroke="#FFC53D" stroke-width="5"/></svg><h3>A new language</h3><p>Labels the things in your own kitchen.</p></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="ch night pin" id="inside" data-hold="5">
-  <div class="stage inside">
-    <div class="in inside-in">
-      <div class="inside-copy">
-        <h2>What happens inside the phone</h2>
-        <ol class="parts">
-          <li class="on"><h3>The ink sits on top</h3><p>A see-through layer floats over every app. It draws circles, arrows and strikes, and lets every touch pass through to the app below.</p><p class="file">InkView.kt</p></li>
-          <li><h3>Your app stays your app</h3><p>Nib doesn’t replace the photo app, the shop or the bank. It works over the screen you already have open.</p><p class="file">Any Android app</p></li>
-          <li><h3>One service reads and waits</h3><p>Hold volume-down for 0.4 seconds and ask. Nib lists up to 60 things you could tap, skips password fields, and waits for your real tap.</p><p class="file">NibService.kt</p></li>
-          <li><h3>Plain rules check everything</h3><p>Sums, prices, scams and the AI’s own reply all go through ordinary code. If a rule says no, nothing is drawn.</p><p class="file">Plan.kt, MathCheck.kt, PriceCheck.kt, Guard.kt</p></li>
-          <li><h3>Gemma 4 chooses the target</h3><p>A 2.58 GB model runs on the phone’s GPU through LiteRT-LM. It reads the numbered list, not a picture of your screen, and picks one.</p><p class="file">Brain.kt</p></li>
-          <li><h3>Memory is a short list</h3><p>Plain sentences in one private file on the phone. Page text, codes and passwords never go in.</p><p class="file">Memory.kt</p></li>
-        </ol>
+    <div class="pane" role="tabpanel" id="p-price" aria-labelledby="t-price" hidden>
+      <div class="knobs">
+        <label class="range"><span>Price on your screen</span><output id="p-out">14,000</output><input id="p-seen" type="range" min="8000" max="18000" step="500" value="14000"></label>
+        <fieldset><legend>Size on your screen</legend><label><input type="radio" name="size" value="1 TB" checked><span>1 TB</span></label><label><input type="radio" name="size" value="2 TB"><span>2 TB</span></label></fieldset>
+        <fieldset><legend>Your card has the offer</legend><label><input type="radio" name="card" value="1" checked><span>Yes</span></label><label><input type="radio" name="card" value=""><span>No</span></label></fieldset>
+        <fieldset><legend>Seller’s rating</legend><label><input type="radio" name="stars" value="4.5" checked><span>4.5 stars</span></label><label><input type="radio" name="stars" value="3.2"><span>3.2 stars</span></label></fieldset>
       </div>
-      <div class="stack-wrap" aria-hidden="true">
-        <div class="stack" id="stack" data-ui>
-          <div class="slab s-ink"><svg viewBox="0 0 240 400"><ellipse cx="120" cy="345" rx="40" ry="38"/><path d="M196 226C198 270 184 298 166 318M166 296l-2 24 23-5"/></svg></div>
-          <div class="slab s-app"><div class="photo"><i class="sun"></i><i class="hill a"></i><i class="hill b"></i></div><div class="dots"><i></i><i></i><i></i></div></div>
-          <div class="slab s-svc"><span>1 Back</span><span>2 Like</span><span class="pick">3 Share</span><span>4 Delete</span><span>5 More</span><span class="skip-pw">Password skipped</span></div>
-          <div class="slab s-rule"><b>Real button?</b><b>Known ink?</b><b>Ten words or fewer?</b><b>No links?</b></div>
-          <div class="slab s-ai"><strong>Gemma 4 E2B</strong><span>“3”</span></div>
-          <div class="slab s-mem"><span>You sent a photo to Leo</span><span>You fixed a maths slip yourself</span><span>You checked a price before paying</span></div>
+      <div class="out" id="verdict" role="status"><p class="big v-title">Same one, 10K elsewhere</p><p class="v-sum"></p><p class="v-seller"></p></div>
+    </div>
+
+    <div class="pane" role="tabpanel" id="p-scam" aria-labelledby="t-scam" hidden>
+      <div>
+        <label class="msg"><span>What the page says</span><textarea id="g-text" rows="4" spellcheck="false">Your account is locked. Verify within 30 minutes or lose access. Enter the 6-digit code we sent.</textarea></label>
+        <div class="switches">
+          <label><input type="checkbox" id="g-msg" checked><span>It opened from a link in a message</span></label>
+          <label><input type="checkbox" id="g-known"><span>It’s a site you already trust</span></label>
         </div>
       </div>
+      <div class="out" id="alarm" role="status">
+        <p class="big a-title">Stop. Your bank will never ask for this code.</p>
+        <p class="a-why">This page asks for a code, and it’s rushing you.</p>
+        <p class="a-stat">People over 60 lost $7.7 billion to scams in 2025.</p>
+      </div>
     </div>
-  </div>
-</section>
 
-<section class="ch white" id="reply">
-  <div class="in reply">
-    <div class="reply-head">
-      <h2>The AI only picks a number</h2>
-      <p class="lead">Pretend to be the model. Change its reply, try to break it, and watch what the phone lets through.</p>
-    </div>
-    <div class="reply-ed">
-      <label for="r-json">The model’s reply</label>
-      <textarea id="r-json" class="code-in" rows="7" spellcheck="false">{
+    <div class="pane" role="tabpanel" id="p-reply" aria-labelledby="t-reply" hidden>
+      <div>
+        <label class="lab" for="r-json">Gemma’s reply, for you to edit</label>
+        <textarea id="r-json" class="code-in" rows="7" spellcheck="false">{
   "say": "Tap the arrow at the bottom",
   "strokes": [
     { "ink": "circle", "target": 3 }
   ]
 }</textarea>
-      <div class="chips"><button data-reply='{"say":"Tap the arrow at the bottom","strokes":[{"ink":"circle","target":3}]}'>Good reply</button><button data-reply='{"say":"Tap the buy button","strokes":[{"ink":"circle","target":9}]}'>Made-up button</button><button data-reply='{"say":"Go to free-prizes.com now","strokes":[{"ink":"circle","target":3}]}'>Sneaky link</button><button data-reply='{"say":"This way","strokes":[{"ink":"arrow","from":1,"target":4}]}'>An arrow</button></div>
-    </div>
-    <div class="mini" id="mini" data-ui>
+        <div class="chips"><button data-reply='{"say":"Tap the buy button","strokes":[{"ink":"circle","target":9}]}'>Made-up button</button><button data-reply='{"say":"Go to free-prizes.com now","strokes":[{"ink":"circle","target":3}]}'>Sneaky link</button><button data-reply='{"say":"This way","strokes":[{"ink":"arrow","from":1,"target":4}]}'>An arrow</button></div>
+      </div>
+      <div class="mini" id="mini" data-ui>
       <div class="m-top"><span data-id="1">Back</span><span data-id="2">Like</span></div>
       <div class="photo"><i class="sun"></i><i class="hill a"></i><i class="hill b"></i></div>
       <div class="m-bot"><span data-id="3">Share</span><span data-id="4">Delete</span><span data-id="5">More</span></div>
       <svg class="ink" aria-hidden="true"></svg>
       <p class="say" id="r-say" role="status">Tap the arrow at the bottom</p>
-    </div>
-    <div class="budget">
-      <h3>About 1.2 seconds to the first stroke</h3>
-      <div class="bar3"><span style="--w:1"><b>0.1 s</b></span><span style="--w:3"><b>0.3 s</b> start</span><span style="--w:8"><b>0.8 s</b> finish the reply</span></div>
-      <p>The first slice is reading the screen. This is an estimate from Google’s published Gemma figures for another phone. We haven’t timed it on ours yet.</p>
-    </div>
-  </div>
-</section>
-
-<section class="ch pale" id="memory">
-  <div class="in memory">
-    <div class="mem-copy">
-      <h2>It helps less as you improve</h2>
-      <p class="lead">Most apps want you to need them. Nib counts what you’ve done with its help and steps back.</p>
-      <div class="goes" id="goes">
-        <label for="g-range">Mom has sent <b id="g-n">1</b> <span id="g-w">photo</span> with Nib’s help</label>
-        <input id="g-range" type="range" min="0" max="7" value="1">
-        <p id="g-help" role="status">It draws the circle straight away.</p>
       </div>
-      <p>Scam checks are the one thing that never fades.</p>
-    </div>
-    <div class="spot" data-mood="listen" id="mem-spot" aria-hidden="true"></div>
-    <div class="mem-list" data-ui>
-      <h3>What Nib remembers</h3>
-      <ul id="mem"><li><span>You sent a photo to Leo</span><button>Delete</button></li><li><span>You fixed a maths slip yourself</span><button>Delete</button></li><li><span>You checked a price before paying</span><button>Delete</button></li><li><span>You left a page that asked for a code</span><button>Delete</button></li></ul>
-      <p id="mem-note" role="status">It stays on the phone. Read it, fix it, or delete any line.</p>
-    </div>
-    <div class="nudge">
-      <h3>Later, the second you speaks up</h3>
-      <ul>
-        <li><span>You skipped four late-night gadgets</span><q>Four skipped. That’s 9K towards your trip.</q></li>
-        <li><span>You sent back a cheap charger in May</span><q>Same maker as the one you returned. Try this one?</q></li>
-        <li><span>You dropped the minus sign three times</span><q>Look at the minus sign before you move on.</q></li>
-      </ul>
-      <p>It adds up your own choices. It doesn’t predict your life.</p>
     </div>
   </div>
 </section>
 
-<section class="ch white" id="tuesday">
-  <div class="in"><h2>One pen, one family, one Tuesday</h2></div>
-  <div class="strip day">
-    <div class="static-examples">
-      <ul>
-        <li><b>7:10</b><h3>Grandpa</h3><p>Nib circles “2 tablets after food” on the box</p></li>
-        <li><b>8:30</b><h3>You</h3><p>Nib finds the same SSD, 4K cheaper</p></li>
-        <li class="red"><b>10:05</b><h3>Mom</h3><p>Nib strikes out the fake bank page</p></li>
-        <li><b>12:40</b><h3>Your aunt, abroad</h3><p>Nib explains a foreign form in her language</p></li>
-        <li><b>16:15</b><h3>Your kid, 12</h3><p>Nib circles the slip, and the kid fixes it</p></li>
-        <li><b>17:30</b><h3>Your cousin, 16</h3><p>Nib draws blood flow over the textbook heart</p></li>
-        <li><b>18:45</b><h3>Your partner</h3><p>Skips a gadget, and the trip fund grows</p></li>
-        <li><b>21:20</b><h3>You again</h3><p>Nib hears your first clean C chord</p></li>
-      </ul>
-    </div>
-  </div>
-  <div class="in compare">
-    <h2>Others help with one moment</h2>
-    <div class="tbl" tabindex="0" role="region" aria-label="Comparison table"><table>
-      <thead><tr><th scope="col">Who</th><th scope="col">Draws where you’re stuck</th><th scope="col">Second opinion before you pay</th><th scope="col">Checks your try</th><th scope="col">Stops a scam</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Gemini</th><td>Highlights a spot on camera</td><td>Price prompts reported</td><td>Talks it through</td><td>Separate call and text alerts</td></tr>
-        <tr><th scope="row">Shopping assistants</th><td>No</td><td>Yes, for fashion</td><td>No</td><td>No</td></tr>
-        <tr><th scope="row">AI whiteboard tutors</th><td>On their own canvas</td><td>No</td><td>On their own canvas</td><td>No</td></tr>
-        <tr class="us"><th scope="row">Nib</th><td>Yes, on your screen</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-      </tbody>
-    </table></div>
-    <p class="small">From public product pages, reviews and news checked in December 2026. Nib’s row is the full design; the progress section says what’s built.</p>
-  </div>
-</section>
-
-<section class="ch night" id="hardware">
-  <div class="in hardware">
-    <h2>Every part of the phone has a job</h2>
-    <ul class="jobs">
-      <li class="big"><h3>Snapdragon chip</h3><p>Runs Gemma 4 on the phone itself. On the GPU today, with the NPU planned.</p></li>
-      <li><h3>Cameras</h3><p>Read the page, the fretboard or the pill box.</p></li>
-      <li><h3>Mics and volume key</h3><p>Hold to ask, so there’s no app to find.</p></li>
-      <li><h3>165 Hz display</h3><p>Ink that flows like a real pen.</p></li>
-      <li><h3>Fingerprint sensor</h3><p>The deliberate pause before a risky step.</p></li>
-      <li><h3>Haptics</h3><p>A tick when you get it right, a strong buzz for danger.</p></li>
-      <li><h3>Infrared blaster</h3><p>Planned: turns “set the AC to 24” into a real command.</p></li>
+<section class="next" id="next">
+  <div class="in"><h2>Next, the camera</h2><p class="lead">The same pen, on anything you point it at. Planned, not built yet.</p></div>
+  <div class="ring" id="ring">
+    <ul class="drum">
+        <li class="c-moon"><svg viewBox="0 0 320 220" aria-hidden="true"><circle cx="62" cy="110" r="34" fill="#FFC02E"/><g class="y"><path d="M112 84l50 10M112 110h50M112 136l50-10"/></g><circle cx="238" cy="110" r="52" fill="#4A5690"/><path d="M238 58a52 52 0 0 0 0 104Z" fill="#fff"/></svg><h3>Why does the moon change?</h3></li>
+        <li class="c-chord"><svg viewBox="0 0 320 220" aria-hidden="true"><path d="M85 30v170M115 30v170M145 30v170M175 30v170M205 30v170M235 30v170M85 30h150M85 72h150M85 114h150M85 156h150" stroke="#7F91EE" stroke-width="4" fill="none"/><circle cx="205" cy="51" r="15" fill="#FFC02E"/><circle cx="145" cy="93" r="15" fill="#FFC02E"/><circle cx="115" cy="135" r="15" fill="#FFC02E"/></svg><h3>Your first C chord</h3></li>
+        <li class="c-pill"><svg viewBox="0 0 320 220" aria-hidden="true"><rect x="50" y="48" width="220" height="124" rx="14" fill="#fff"/><path d="M50 80V62a14 14 0 0 1 14-14h192a14 14 0 0 1 14 14v18Z" fill="#12B886"/><text x="70" y="126" fill="#161C3D" font-size="25">2 tablets</text><text x="70" y="153" fill="#161C3D" font-size="19">after food</text><ellipse cx="126" cy="130" rx="76" ry="36" transform="rotate(-3 126 130)" fill="none" stroke="#3D5AFE" stroke-width="5"/></svg><h3>The medicine box</h3></li>
+        <li class="c-ac"><svg viewBox="0 0 320 220" aria-hidden="true"><rect x="112" y="18" width="96" height="186" rx="14" fill="#fff"/><rect x="126" y="34" width="68" height="46" fill="#B9C4FF"/><text x="139" y="67" fill="#161C3D" font-size="28">24°</text><g fill="#4A5690"><circle cx="141" cy="108" r="12"/><circle cx="179" cy="108" r="12"/><circle cx="141" cy="142" r="12"/><circle cx="141" cy="176" r="12"/><circle cx="179" cy="176" r="12"/></g><circle cx="179" cy="142" r="12" fill="#12B886"/><path d="M286 96C262 92 236 106 206 134M208 114l-4 22 22-2" fill="none" stroke="#FFC02E" stroke-width="5"/></svg><h3>The AC remote</h3></li>
+        <li class="c-tyre"><svg viewBox="0 0 320 220" aria-hidden="true"><circle cx="150" cy="110" r="84" fill="#161C3D"/><circle cx="150" cy="110" r="52" fill="#FFFFFF"/><circle cx="150" cy="110" r="12" fill="#4A5690"/><g fill="#4A5690"><circle cx="150" cy="78" r="6"/><circle cx="180" cy="100" r="6"/><circle cx="169" cy="136" r="6"/><circle cx="131" cy="136" r="6"/><circle cx="120" cy="100" r="6"/></g><path d="M206 30c44 18 62 62 46 108M236 122l15 19 17-17" fill="none" stroke="#FFC02E" stroke-width="6"/></svg><h3>A flat tyre</h3></li>
+        <li class="c-word"><svg viewBox="0 0 320 220" aria-hidden="true"><path d="M88 90h110v54a34 34 0 0 1-34 34h-42a34 34 0 0 1-34-34Z" fill="#fff"/><path d="M198 104h16a18 18 0 0 1 0 36h-16" fill="none" stroke="#fff" stroke-width="11"/><text x="190" y="60" fill="#3D5AFE" font-size="38">la taza</text><path d="M232 70c-6 14-22 24-40 28" fill="none" stroke="#FFC02E" stroke-width="5"/></svg><h3>A new language</h3></li>
     </ul>
-    <div class="light">
-      <h3>And it has to stay light</h3>
-      <p>When idle, no camera and no big model: Nib only listens for screen events. When it works, speech, Gemma and voice take turns. Then the ink fades.</p>
-    </div>
   </div>
 </section>
 
-<section class="ch green" id="status">
-  <div class="in status">
-    <h2>What works, and what’s next</h2>
-    <p class="lead">Nib is a hackathon prototype by Team Hush for the iQOO Builders Cup. The rules pass 17 logic tests on a computer. Phone testing comes next.</p>
-    <div class="cols">
-      <div><h3>Written in code</h3><ul><li>The hold-to-ask loop, up to six steps</li><li>Ink drawn over any app</li><li>Gemma 4 on the phone’s GPU</li><li>The maths, price and scam rules</li><li>Memory, and help that fades</li></ul></div>
-      <div><h3>Planned</h3><ul><li>Ink that follows paper as the camera moves</li><li>A small scam model beside the rules</li><li>Live prices from real stores</li><li>Running on the NPU</li><li>Chords, medicine boxes and remotes</li></ul></div>
-    </div>
-    <div class="targets">
-      <h3>Targets to hit, not results yet</h3>
-      <dl><div><dt>&lt;1.5 s</dt><dd>to the first stroke</dd></div><div><dt>&lt;300 ms</dt><dd>to stop a scam page</dd></div><div><dt>&lt;1%</dt><dd>battery an hour when idle</dd></div><div><dt>0</dt><dd>pages or voice sent to a server</dd></div></dl>
-    </div>
-    <div class="faq">
-      <h3>Fair questions</h3>
-      <details><summary>Does anything leave the phone?</summary><p>Your screen, pages and voice don’t. Two things can, by design: a price check sends a product’s name and model, and the family alert sends one line of text if you turn it on.</p></details>
-      <details><summary>Can it tap things for me?</summary><p>You tap. That’s the point. A hands-free mode that asks for a fingerprint first is planned.</p></details>
-      <details><summary>What if it gets it wrong?</summary><p>It can only circle something that’s really on the screen. When it isn’t sure, it says so and draws nothing.</p></details>
-      <details><summary>Which phones will it run on?</summary><p>It’s built for iQOO phones and needs Android 11 or newer, with room for a 2.58 GB model.</p></details>
-    </div>
-  </div>
-</section>
-</main>
-
-<footer class="ch night close" id="end">
+<section class="close" id="close">
   <div class="in close-in">
     <div class="close-copy">
-      <h2>Your phone said no</h2>
-      <p class="lead">On Tuesday, the “bank” asked for Mom’s code. Nib is the version of you that already figured it out.</p>
-      <div class="acts"><a class="btn" data-github href="https://github.com/sykeriin/nib">See the code on GitHub</a><a class="btn quiet" href="#maths">Try the pen again</a></div>
+      <h2>Built. Next, the real phone.</h2>
+      <p class="lead">The rules pass 55 tests on a computer. Now we time the whole thing on an iQOO phone.</p>
+      <div class="acts">
+        <a class="btn" data-github href="https://github.com/sykeriin/nib">Read the code</a>
+        <a class="btn quiet" href="https://docs.google.com/presentation/d/1qXMUutt38wJxFIbKENvVn17dSWk-kvJf/edit?usp=sharing&amp;ouid=106171953138831897489&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener noreferrer">View the presentation</a>
+      </div>
     </div>
     <div class="spot close-spot" data-mood="done" data-ring aria-hidden="true"></div>
     <p class="word" aria-hidden="true">Nib</p>
-    <div class="fine">
-      <p>Team Hush, iQOO Builders Cup 2026, Open Innovation</p>
-      <p>Sources: AARP 2026 Tech Trends; Pew Research Center; UNESCO Global Report on Teachers (2024); UNESCO GEM Report (2016, restated 2024); FBI IC3 2025 report; PartnerCentric survey via Retail Brew (2026); one sec study, PNAS.</p>
-    </div>
+    <p class="fine">Team Hush, iQOO Builders Cup. Scam losses from the <a href="https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf" target="_blank" rel="noopener noreferrer">FBI’s 2025 internet crime report</a>. Prices are examples.</p>
   </div>
-</footer>
+</section>
+
+</main>
 <script src="config.js"></script>
 <script src="app.js" defer></script>
 </body>

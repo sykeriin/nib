@@ -6,7 +6,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-const COLORS = { listen: "#2745FF", think: "#2745FF", wait: "#2745FF", done: "#0BAA79", danger: "#E5282B", unsure: "#6B7486" };
+const COLORS = { listen: "#2F4DFF", think: "#2F4DFF", wait: "#2F4DFF", done: "#0BAA79", danger: "#E5282B", unsure: "#6675AE" };
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 
 export function startDrop(canvas, reduced) {
@@ -15,9 +15,10 @@ export function startDrop(canvas, reduced) {
   catch { return null; }
   gl.toneMapping = NoToneMapping;
   const scene = new Scene();
-  scene.environment = new PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.03).texture;
+  scene.environment = new PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.3).texture;
+  scene.environmentRotation.set(0.9, 2.2, 0); // keeps bright reflections off the face
   const sun = new DirectionalLight("#ffffff", 2.2);
-  sun.position.set(-3, 5, 6);
+  sun.position.set(-7, 8, -1);
   scene.add(sun);
   const DIST = 1800;
   const cam = new PerspectiveCamera(30, 1, 10, 6000);
@@ -29,7 +30,7 @@ export function startDrop(canvas, reduced) {
     const t = (i / 90) * Math.PI;
     pts.push(new Vector2(Math.max(0, 1.04 * Math.sin(t) * Math.pow(Math.sin(t / 2), 1.35)), Math.cos(t)));
   }
-  const ink = new MeshPhysicalMaterial({ color: COLORS.listen, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.62 });
+  const ink = new MeshPhysicalMaterial({ color: COLORS.listen, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.34, envMapIntensity: 0.7 });
   const body = new Mesh(new LatheGeometry(pts.reverse(), 96), ink);
   const head = new Group();
   head.add(body);
@@ -49,7 +50,7 @@ export function startDrop(canvas, reduced) {
     ring.push(new Vector3(Math.cos(a) * r, -Math.sin(a) * r * 0.97, 0.12 * Math.sin(a * 2)));
   }
   const loopGeo = new TubeGeometry(new CatmullRomCurve3(ring), 260, 0.042, 14);
-  const loop = new Mesh(loopGeo, new MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.3, clearcoat: 1 }));
+  const loop = new Mesh(loopGeo, new MeshPhysicalMaterial({ color: "#2F4DFF", roughness: 0.3, clearcoat: 1, envMapIntensity: 0.4 }));
   const loopCount = loopGeo.index.count;
   const tilt = new Group();
   tilt.add(loop);
@@ -77,7 +78,7 @@ export function startDrop(canvas, reduced) {
   }, { passive: true });
 
   const spots = [...document.querySelectorAll(".spot")];
-  let here = null, from = null, moved = -1e9, hop = -1e9, ringAt = 0, hadRing = false, wiped = false;
+  let held = null, here = null, from = null, moved = -1e9, hop = -1e9, ringAt = 0, hadRing = false, wiped = false;
   const color = new Color(COLORS.listen), want = new Color();
   const place = (el) => {
     const r = el.getBoundingClientRect();
@@ -87,7 +88,8 @@ export function startDrop(canvas, reduced) {
   function frame(ms) {
     const mid = h / 2;
     let best = null, bestD = Infinity;
-    for (const el of spots) {
+    if (held) best = held;
+    else for (const el of spots) {
       const p = place(el);
       const d = Math.abs(p.y - mid);
       if (d < bestD) { bestD = d; best = el; }
@@ -119,16 +121,19 @@ export function startDrop(canvas, reduced) {
     const fly = t < 1 ? Math.sin(t * Math.PI) : 0;
     nib.position.set(p.x - w / 2, h / 2 - p.y + (bob + jump) * p.s, 0);
     nib.scale.setScalar(p.s * 0.97);
+    // Seen off-centre, the face would seem to look away. Turn it back to the viewer.
+    nib.rotation.y = -Math.atan2(nib.position.x, DIST);
+    nib.rotation.x = Math.atan2(nib.position.y, DIST);
     head.scale.set(1 - squash + pulse, 1 + squash + pulse + fly * 0.12, 1 - squash + pulse);
 
     if (look.mx != null && !reduced) {
       look.tx = Math.max(-1, Math.min(1, (look.mx - p.x) / (w * 0.4)));
       look.ty = Math.max(-1, Math.min(1, (look.my - p.y) / (h * 0.5)));
-    } else if (!reduced) { look.tx = Math.sin(s * 0.5) * 0.5; look.ty = 0; }
+    } else if (!reduced) { look.tx = Math.sin(s * 0.5) * 0.35; look.ty = 0; }
     const ty = mood === "think" ? -0.9 : look.ty;
     look.x += (look.tx - look.x) * 0.09;
     look.y += (ty - look.y) * 0.09;
-    head.rotation.set(look.y * 0.22, look.x * 0.55, -look.x * 0.07 + (t < 1 && from ? Math.sign(to.x - place(from).x) * -0.25 * fly : 0));
+    head.rotation.set(look.y * 0.22, look.x * 0.34, -look.x * 0.07 + (t < 1 && from ? Math.sign(to.x - place(from).x) * -0.25 * fly : 0));
 
     const wide = mood === "danger" ? 1.32 : 1;
     const beat = s % 4.2, blink = !still && beat < 0.16 ? Math.max(0.08, Math.abs(beat / 0.08 - 1)) : 1;
@@ -151,5 +156,5 @@ export function startDrop(canvas, reduced) {
     }
     gl.render(scene, cam);
   }
-  return { frame, hop: () => { hop = performance.now(); }, size };
+  return { frame, hold: (el) => { held = el; canvas.classList.toggle("over", !!el); }, hop: () => { hop = performance.now(); }, size };
 }
