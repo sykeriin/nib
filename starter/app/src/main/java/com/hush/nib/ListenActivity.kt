@@ -14,6 +14,11 @@ import android.speech.SpeechRecognizer
 class ListenActivity : Activity() {
     private var recognizer: SpeechRecognizer? = null
     private var handed = false
+    private var lastPartial = ""
+    private var restarts = 0
+    private val startedAt = android.os.SystemClock.elapsedRealtime()
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private lateinit var intent: Intent
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,9 +38,20 @@ class ListenActivity : Activity() {
         recognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: android.os.Bundle) {
                 val text = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (text.isNullOrBlank()) fail() else hand(text)
+                if (text.isNullOrBlank()) onError(SpeechRecognizer.ERROR_NO_MATCH) else hand(text)
             }
-            override fun onError(error: Int) = fail()
+            override fun onError(error: Int) {
+                // The system gives up after a few quiet seconds. Keep listening until our own limit,
+                // and use what was heard so far if the phone cut off mid-sentence.
+                if (lastPartial.isNotBlank()) return hand(lastPartial)
+                val quiet = error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT || error == SpeechRecognizer.ERROR_NO_MATCH ||
+                    error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                val left = LISTEN_FOR_MS - (android.os.SystemClock.elapsedRealtime() - startedAt)
+                if (quiet && left > 1500 && restarts < 8 && !handed) {
+                    restarts++
+                    handler.postDelayed({ if (!handed) recognizer?.apply { cancel(); startListening(intent) } }, 250)
+                } else fail()
+            }
             override fun onReadyForSpeech(params: android.os.Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) { NibService.instance?.onVoiceLevel(rmsdB) }
@@ -43,19 +59,22 @@ class ListenActivity : Activity() {
             override fun onEndOfSpeech() {}
             override fun onPartialResults(partialResults: android.os.Bundle?) {
                 val soFar = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (!soFar.isNullOrBlank() && !handed) NibService.instance?.onPartialSpeech(soFar)
+                if (!soFar.isNullOrBlank() && !handed) { lastPartial = soFar; NibService.instance?.onPartialSpeech(soFar) }
             }
             override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
         })
-        recognizer?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true) // works in flight mode
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             // Taken from ALTER's voice loop: show partial words, and give people time to finish.
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 10000L)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag())
-        })
+        }
+        recognizer?.startListening(intent)
     }
 
     private fun hand(text: String) {
@@ -70,5 +89,7 @@ class ListenActivity : Activity() {
         finish()
     }
 
-    override fun onDestroy() { recognizer?.destroy(); super.onDestroy() }
+    override fun onDestroy() { handler.removeCallbacksAndMessages(null); recognizer?.destroy(); super.onDestroy() }
+
+    private companion object { const val LISTEN_FOR_MS = 15_000L }
 }
