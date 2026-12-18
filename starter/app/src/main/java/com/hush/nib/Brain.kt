@@ -37,23 +37,27 @@ class LocalBrain(private val context: Context) : Brain {
     private val lock = Mutex()
     private val llama by lazy { LlamaAndroid(context.contentResolver) }
     private var id: Int? = null
+    private val reply = StringBuilder() // filled by startEngine's token callback; the lock keeps one ask at a time
 
     /** Can take a while the first time. Call it when Nib is switched on, not when someone asks. */
     override suspend fun warmUp() = lock.withLock { withContext(Dispatchers.IO) { ready() }; Unit }
 
     override suspend fun ask(prompt: String): String = lock.withLock {
         withContext(Dispatchers.IO) {
-            val result = llama.launchCompletion(
-                ready(),
+            val ctx = ready()
+            reply.setLength(0)
+            llama.launchCompletion(
+                ctx,
                 mapOf(
                     "prompt" to smolPrompt(prompt),
                     "temperature" to 0.0, "top_k" to 1,
                     "n_predict" to 96,
                     "stop" to listOf("<|im_end|>"),
-                    "emit_partial_completion" to false,
+                    // The library hands out text only token by token, to startEngine's callback.
+                    "emit_partial_completion" to true,
                 ),
             ) ?: error("The model did not answer")
-            stripThinking(result["text"] as? String ?: "")
+            stripThinking(reply.toString())
         }
     }
 
@@ -69,7 +73,7 @@ class LocalBrain(private val context: Context) : Brain {
                 "n_ctx" to 4096, "n_batch" to 512, "n_threads" to 0, "n_gpu_layers" to 0,
                 "lora" to "", "lora_scaled" to 1.0, "rope_freq_base" to 0.0, "rope_freq_scale" to 0.0,
             ),
-        ) {}
+        ) { reply.append(it) }
         Diagnostics.loadingMarker(context).delete()
         checkNotNull(started) { "The model did not load" }
         (started["contextId"] as Number).toInt().also { id = it }

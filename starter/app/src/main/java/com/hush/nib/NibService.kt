@@ -31,6 +31,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 class NibService : AccessibilityService() {
+    private val debuggable by lazy { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var ink: InkView
@@ -192,6 +193,8 @@ class NibService : AccessibilityService() {
             thinkingJob?.cancel()
             if (question == null) return@launch
             if (reply == null) { say(getString(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
+            // Debug builds only: the raw reply, to tell a bad reply from a real "can't see it".
+            if (debuggable) Log.d(TAG, "Model reply: $reply")
             val plan = parsePlan(reply, targets)
             when {
                 plan == null || (plan.strokes.isEmpty() && !plan.done) -> { // S5: say so, draw nothing.
@@ -269,7 +272,7 @@ class NibService : AccessibilityService() {
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 trackWindow(event)
-                onScreenChanged()
+                onScreenChanged(event)
             }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> watchPage()
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (waitingFor != null) {
@@ -299,9 +302,12 @@ class NibService : AccessibilityService() {
     }
 
     /** Some apps don't report taps. A new window while we wait means the step happened. */
-    private fun onScreenChanged() {
+    private fun onScreenChanged(event: AccessibilityEvent) {
         val goal = waitingFor ?: return
         if (!ink.isShowing) return
+        // Nib's own bubble and ink, and the status bar, opening is not the person moving on.
+        if (debuggable) Log.d(TAG, "Window changed while waiting: ${event.packageName}/${event.className}")
+        if (event.packageName == packageName || event.packageName == "com.android.systemui") return
         tappedLabels += goal.label
         ink.clear(); waitingFor = null
         handler.postDelayed({ nextStep() }, 700)
