@@ -32,7 +32,7 @@ object Diagnostics {
     fun time(ms: Long): String = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(ms))
 
     private fun badExits(c: Context): List<ApplicationExitInfo> =
-        c.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(c.packageName, 0, 10).filter {
+        if (Build.VERSION.SDK_INT < 30) emptyList() else c.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(c.packageName, 0, 10).filter {
             it.reason == ApplicationExitInfo.REASON_CRASH || it.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
                 it.reason == ApplicationExitInfo.REASON_LOW_MEMORY || it.reason == ApplicationExitInfo.REASON_ANR ||
                 it.reason == ApplicationExitInfo.REASON_SIGNALED

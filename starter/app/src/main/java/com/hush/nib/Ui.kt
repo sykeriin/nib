@@ -133,7 +133,8 @@ fun Context.column(vararg children: View) = LinearLayout(this).apply {
 
 /** Android draws apps behind the status and navigation bars now, so every screen pads itself clear of them. */
 fun View.clearOfSystemBars() = apply {
-    setOnApplyWindowInsetsListener { v, insets ->
+    // Android 10 does not draw apps behind the bars, so there is nothing to clear there.
+    if (android.os.Build.VERSION.SDK_INT >= 30) setOnApplyWindowInsetsListener { v, insets ->
         val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
         v.setPadding(i.left, i.top, i.right, i.bottom)
         insets

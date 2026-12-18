@@ -100,6 +100,10 @@
     <string name="home_guide">How Nib works</string>
     <string name="home_guide_sub">What happens when you hold the key.</string>
 
+    <string name="mode_local">Using SmolLM3-3B on this phone.</string>
+    <string name="mode_cloud">Using the cloud model.</string>
+    <string name="mode_basic">Basic mode: no AI model installed. Nib matches your words to button names.</string>
+
     <!-- Crash report -->
     <string name="crash_title">Nib stopped unexpectedly</string>
     <string name="crash_body">Send the report to whoever set Nib up. It holds details about this phone and the error, nothing from your screen.</string>

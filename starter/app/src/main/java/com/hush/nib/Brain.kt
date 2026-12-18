@@ -127,3 +127,45 @@ class CloudBrain(private val settings: Settings) : Brain {
         } finally { c.disconnect() }
     }
 }
+
+private val stopWords = setOf("how", "do", "i", "to", "the", "a", "an", "this", "that", "it", "my", "me", "can", "you", "please", "want", "on", "in", "of", "and", "is", "with", "for", "what", "where", "show", "help")
+private val synonyms = mapOf(
+    "send" to setOf("share", "send", "post", "forward"), "share" to setOf("share", "send", "post"),
+    "photo" to setOf("photo", "photos", "picture", "image", "gallery"), "picture" to setOf("photo", "picture", "image"),
+    "message" to setOf("message", "messages", "chat", "sms"), "call" to setOf("call", "phone", "dial"),
+    "back" to setOf("back", "return"), "search" to setOf("search", "find"), "settings" to setOf("settings", "setting", "gear"),
+    "save" to setOf("save", "download"), "delete" to setOf("delete", "remove", "trash", "bin"),
+)
+
+/** The words of the question, with the little ones dropped and similar words added. */
+fun wantedWords(question: String): Set<String> {
+    val base = question.lowercase().split(Regex("[^a-z]+")).filter { it.length > 1 && it !in stopWords }
+    return base.flatMap { w -> listOf(w) + (synonyms[w] ?: emptySet()) }.toSet()
+}
+
+/** Reads the prompt askPrompt() wrote, picks the button whose name shares the most words with the question, and answers as JSON. */
+fun basicAnswer(prompt: String): String {
+    val question = Regex("The person asked: \"(.*)\"").find(prompt)?.groupValues?.get(1).orEmpty()
+    val tapped = Regex("already tapped: (.*)\\. Do not").find(prompt)?.groupValues?.get(1).orEmpty().lowercase()
+    val wanted = wantedWords(question)
+    val rows = Regex("(?m)^(\\d+): \"(.*)\"$").findAll(prompt).map { it.groupValues[1].toInt() to it.groupValues[2] }.toList()
+    val scored = rows.filter { (_, label) -> !tapped.contains("\"${label.lowercase()}\"") }
+        .map { (id, label) -> Triple(id, label, label.lowercase().split(Regex("[^a-z]+")).count { it in wanted }) }
+        .filter { it.third > 0 }
+    val best = scored.maxByOrNull { it.third }
+    return when {
+        best != null -> JSONObject().put("say", "Tap ${best.second.split(" ").take(5).joinToString(" ")}")
+            .put("strokes", JSONArray().put(JSONObject().put("ink", "circle").put("target", best.first))).toString()
+        tapped.isNotBlank() -> """{"say":"You did it!","strokes":[],"done":true}"""
+        else -> """{"say":"I can't see it on this screen","strokes":[]}"""
+    }
+}
+
+/**
+ * Basic mode: no AI, no model file. It matches your words to the names of buttons on screen.
+ * It is the same shape as the real thing, so the bubble, circles, voice and memory all work.
+ * It only knows a few word pairs (send and share, photo and gallery), so it is much less clever.
+ */
+class BasicBrain : Brain {
+    override suspend fun ask(prompt: String): String = basicAnswer(prompt)
+}

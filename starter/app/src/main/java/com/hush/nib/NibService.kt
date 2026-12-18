@@ -36,7 +36,14 @@ class NibService : AccessibilityService() {
     private lateinit var ink: InkView
     private lateinit var local: LocalBrain
     private lateinit var cloud: CloudBrain
-    private val brain: Brain get() = if (settings.useCloud) cloud else local
+    private val basic = BasicBrain()
+    /** Cloud if switched on, else the phone model if it is installed, else Basic mode, which needs no model. */
+    private val brain: Brain get() = when {
+        settings.useCloud -> cloud
+        modelInstalled() -> local
+        else -> basic
+    }
+    private fun modelInstalled() = java.io.File(getExternalFilesDir(null), LocalBrain.MODEL_FILE).exists()
     private lateinit var bubble: Bubble
     private lateinit var stop: StopPanel
     private lateinit var voice: Voice
@@ -93,7 +100,7 @@ class NibService : AccessibilityService() {
 
     /** Load the phone model now, not at the first question. Not needed when the cloud model is on. */
     fun warmUp() {
-        if (settings.useCloud || Diagnostics.loadingMarker(this).exists()) return
+        if (settings.useCloud || !modelInstalled() || Diagnostics.loadingMarker(this).exists()) return
         scope.launch { runCatching { local.warmUp() }.onFailure { Log.e(TAG, "Model didn't load", it) } }
     }
 
@@ -178,7 +185,7 @@ class NibService : AccessibilityService() {
             // A screen that can't be read counts as secret.
             runHasSecret = runHasSecret || root == null ||
                 mentionsSecret((readText(root).map { it.text } + hints(root) + all.map { it.label } + ask).joinToString("\n"))
-            val model = if (runHasSecret) local else brain
+            val model = if (runHasSecret) (if (modelInstalled()) local else basic) else brain
             // Only the kind of failure is logged: the message could hold the key or page text.
             val reply = runCatching { model.ask(askPrompt(ask, targets, tappedLabels, forCloud = model === cloud)) }
                 .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}") }.getOrNull()
@@ -510,7 +517,7 @@ class NibService : AccessibilityService() {
     private fun textTrusted(body: String) {
         if (!settings.textThem || !settings.hasTrusted) return
         if (checkSelfPermission(android.Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
-        runCatching { getSystemService(SmsManager::class.java).sendTextMessage(settings.trustedPhone, null, body, null, null) }
+        runCatching { (if (android.os.Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()).sendTextMessage(settings.trustedPhone, null, body, null, null) }
             .onFailure { Log.e(TAG, "Text failed", it) }
     }
 

@@ -59,6 +59,15 @@ class HeroView(context: Context) : View(context) {
     }
 }
 
+private fun Context.modeText(): Int {
+    val s = Settings(this)
+    return when {
+        s.useCloud -> R.string.mode_cloud
+        java.io.File(getExternalFilesDir(null), LocalBrain.MODEL_FILE).exists() -> R.string.mode_local
+        else -> R.string.mode_basic
+    }
+}
+
 /** The app's front door: is Nib on, how to ask, and the things you can do inside the app itself. */
 class HomeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,6 +114,7 @@ class HomeActivity : Activity() {
             titleText(getString(R.string.home_headline)).apply { style(34f, 800, head = true); gravity = Gravity.CENTER },
             bodyText(getString(R.string.home_sub), grey = true).apply { gravity = Gravity.CENTER },
             status,
+            bodyText(getString(modeText()), grey = true).apply { gravity = Gravity.CENTER },
             choice(getString(R.string.home_guide), getString(R.string.home_guide_sub)) { startActivity(Intent(this, GuideActivity::class.java)) },
             choice(getString(R.string.home_paper), getString(R.string.home_paper_sub)) { startActivity(Intent(this, PageActivity::class.java)) },
             choice(getString(R.string.home_memory), getString(R.string.home_memory_sub)) { startActivity(Intent(this, MemoryActivity::class.java)) },
