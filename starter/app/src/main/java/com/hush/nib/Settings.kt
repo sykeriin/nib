@@ -43,6 +43,10 @@ class Settings(context: Context) {
     var voice: Boolean
         get() = p.getBoolean("voice", true)
         set(v) { p.edit().putBoolean("voice", v).apply() }
+    /** Off by default: speech stays on the phone. Some phones have no offline speech pack and need this on. */
+    var onlineSpeech: Boolean
+        get() = p.getBoolean("onlineSpeech", false)
+        set(v) { p.edit().putBoolean("onlineSpeech", v).apply() }
     var floatingButton: Boolean
         get() = p.getBoolean("floating", false)
         set(v) { p.edit().putBoolean("floating", v).apply() }

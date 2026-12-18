@@ -141,6 +141,8 @@
     <string name="setup_text_them">Also text them when I pause something</string>
     <string name="settings_help">How Nib helps</string>
     <string name="setup_voice">Say each step out loud</string>
+    <string name="setup_online_speech">Allow online speech recognition. Needed on phones with no offline speech pack. Your voice then goes to Google.</string>
+    <string name="say_speech_error">The phone\'s speech service stopped (error %1$d). Try again, or allow online speech in Nib\'s settings.</string>
     <string name="setup_button">Show a floating ask button</string>
     <string name="settings_model">The model</string>
     <string name="settings_model_note">Nib uses SmolLM3-3B on this phone. The cloud model sends your question and the text on the buttons and rows on screen, which can include names and message previews, to the address below. Long numbers and email addresses are blanked first. Text you typed and password boxes are never read, and screens that mention a code or PIN stay on the phone.</string>

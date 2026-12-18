@@ -50,7 +50,7 @@ class ListenActivity : Activity() {
                 if (quiet && left > 1500 && restarts < 8 && !handed) {
                     restarts++
                     handler.postDelayed({ if (!handed) recognizer?.apply { cancel(); startListening(intent) } }, 250)
-                } else fail()
+                } else fail(error)
             }
             override fun onReadyForSpeech(params: android.os.Bundle?) {}
             override fun onBeginningOfSpeech() {}
@@ -65,7 +65,7 @@ class ListenActivity : Activity() {
         })
         intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true) // works in flight mode
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, !Settings(this@ListenActivity).onlineSpeech) // stays on the phone unless allowed
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             // Taken from ALTER's voice loop: show partial words, and give people time to finish.
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
@@ -84,8 +84,8 @@ class ListenActivity : Activity() {
         finish()
     }
 
-    private fun fail() {
-        if (!handed) { handed = true; NibService.instance?.onDidntHear() }
+    private fun fail(code: Int = 0) {
+        if (!handed) { handed = true; NibService.instance?.onDidntHear(code) }
         finish()
     }
 

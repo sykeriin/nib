@@ -188,6 +188,7 @@ class SettingsActivity : Activity() {
         val textThem = toggle(getString(R.string.setup_text_them), s.textThem) // off unless switched on
         val voice = toggle(getString(R.string.setup_voice), s.voice)
         val floating = toggle(getString(R.string.setup_button), s.floatingButton)
+        val online = toggle(getString(R.string.setup_online_speech), s.onlineSpeech) // off unless switched on
         val cards = field(getString(R.string.settings_cards_hint), s.cards.joinToString(", "))
         val sites = field(getString(R.string.home_sites_hint), s.savedSites.joinToString("\n"), multiline = true)
 
@@ -212,7 +213,7 @@ class SettingsActivity : Activity() {
             s.useCloud = useCloud.isChecked; s.cloudUrl = cloudUrl.text.toString()
             s.cloudModel = cloudModel.text.toString(); s.cloudKey = cloudKey.text.toString()
             s.trustedName = name.text.toString(); s.trustedPhone = phone.text.toString(); s.ownerName = me.text.toString()
-            s.textThem = textThem.isChecked; s.voice = voice.isChecked; s.floatingButton = floating.isChecked
+            s.textThem = textThem.isChecked; s.voice = voice.isChecked; s.floatingButton = floating.isChecked; s.onlineSpeech = online.isChecked
             s.savedSites = sites.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
             s.cards = cards.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
             // Texting needs its permission, asked only now that it was switched on.
@@ -225,7 +226,7 @@ class SettingsActivity : Activity() {
         setContentView(screen(column(
             titleText(getString(R.string.settings_title)),
             headText(getString(R.string.setup_who_title)), name, phone, me, textThem,
-            headText(getString(R.string.settings_help)), voice, floating,
+            headText(getString(R.string.settings_help)), voice, floating, online,
             headText(getString(R.string.settings_model)), bodyText(getString(R.string.settings_model_note), grey = true),
             useCloud, cloudUrl, cloudModel, cloudKey,
             headText(getString(R.string.settings_cards)), cards,

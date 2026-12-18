@@ -147,8 +147,8 @@ class NibService : AccessibilityService() {
     /** Words appear as they are said, so you can see Nib heard you. */
     fun onPartialSpeech(text: String) = bubble.show(text, null, Mood.LISTENING, onClose = ::stopAll)
 
-    fun onDidntHear() {
-        bubble.show(getString(R.string.say_didnt_hear), null, Mood.NOT_SURE, onClose = ::stopAll)
+    fun onDidntHear(errorCode: Int = 0) {
+        bubble.show(if (errorCode == 0) getString(R.string.say_didnt_hear) else getString(R.string.say_speech_error, errorCode), null, Mood.NOT_SURE, onClose = ::stopAll)
         handler.postDelayed({ if (question == null) bubble.hide() }, 4000)
     }
 
