@@ -56,7 +56,7 @@ fun smallTalk(text: String): Chat? {
     }
 }
 
-private val containers = setOf("settings", "setting", "tools", "apps", "app", "more", "menu", "options", "search", "system", "utilities", "general", "home")
+private val containers = setOf("settings", "setting", "tools", "apps", "app", "more", "menu", "options", "search", "system", "utilities", "general", "home", "folder") // a folder on the home screen is a fine first step ("Play Store" sits in "Google")
 private val weakWords = setOf("turn", "set", "change", "make", "show", "open", "use", "get", "find", "need", "tell", "give", "take", "put", "let", "enable", "disable", "switch")
 
 /**

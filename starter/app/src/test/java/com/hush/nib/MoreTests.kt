@@ -220,6 +220,8 @@ class QuickPickTest {
     @Test fun androidsNonBreakingHyphenMatches() =
         assertEquals(1, quickPick("turn on wifi", listOf(Target(1, "Network & internet", 0, 0, 1, 1, "Mobile, Wi\u2011Fi, hotspot")))?.id)
     @Test fun spelledWiFiAlsoMatches() = assertEquals(2, quickPick("turn on Wi-Fi", settings)?.id)
+    @Test fun aHomeFolderIsAFineFirstStep() =
+        assertTrue(plausible("Can you tell me where the Play Store is", Target(2, "IGoogle, Folder, 1 notification", 0, 0, 1, 1)))
     @Test fun newHomePageCountsAsChanged() {
         val page1 = setOf("Outlook", "Chrome", "Gemini", "Page 1 of 4", "Page 2 of 4", "Phone", "Messages")
         assertTrue(pageChanged(page1, setOf("Play Store", "Settings", "Calendar", "Camera", "Clock", "Search", "Phone")))

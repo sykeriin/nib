@@ -59,6 +59,7 @@ class NibService : AccessibilityService() {
     private var stepToken = 0 // a reply only counts for the step that asked for it
     private var skill = Skill.OTHER
     private var waitingFor: Target? = null
+    private var swipedUp = false // already said "swipe up" this run: in the app list, don't say it again
     private var waitingForSwipe = false // told them to swipe on the home screen: look again once they have
     private var lastLabels: Set<String> = emptySet() // what the last look saw, to notice a new home page or the app list
     private var currentPlan: Plan? = null
@@ -206,6 +207,7 @@ class NibService : AccessibilityService() {
         skill = skillFor(text)
         stepsLeft = 6
         tappedLabels.clear()
+        swipedUp = false
         runHasSecret = false
         waitingMove = false; moveHints = 0
         nextStep()
@@ -323,8 +325,20 @@ class NibService : AccessibilityService() {
         thinkingJob?.cancel(); ink.clear()
         val home = homePackage()
         if (debuggable) Log.d(TAG, "Can't see: home=$home screen=${root?.packageName}") // for tools/emu scripts
+        if (home != null && root?.packageName?.toString() == home && swipedUp) {
+            // Already sent to the app list and it isn't here: point at the list's search box. No search box means
+            // they're inside a folder: say go back (the app list then shows its search box).
+            val targets = rankTargets(readScreen(), ask)
+            val search = targets.firstOrNull { "search" in it.label.lowercase() }
+            if (search != null) return present(Plan(getString(R.string.say_search_apps), listOf(Stroke(Ink.CIRCLE, search.id))), targets)
+            say(getString(R.string.say_go_back), null, Mood.WAITING)
+            waitingForSwipe = true
+            handler.removeCallbacks(swipeTimeout); handler.postDelayed(swipeTimeout, 30_000)
+            return
+        }
         if (home != null && root?.packageName?.toString() == home) {
             val down = wantsQuickPanel(ask)
+            if (!down) swipedUp = true
             // "Swipe up" starts at the bottom, where the bubble would sit and swallow the swipe: put that one near the top.
             val dm = resources.displayMetrics
             val top = if (down) null else Target(-1, "", 0, 0, dm.widthPixels, dm.heightPixels / 10)
