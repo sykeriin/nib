@@ -185,6 +185,7 @@ class NibService : AccessibilityService() {
             val root = rootInActiveWindow
             val all = readScreen(root)
             val targets = rankTargets(all, ask)
+            if (debuggable) Log.d(TAG, "Asked: \"$ask\" | ${all.size} buttons seen, offered ${targets.size}: ${targets.take(12).joinToString(" / ") { it.label }}")
             // A screen that mentions a code or PIN stays on the phone, even with the cloud model on.
             // A screen that can't be read counts as secret.
             runHasSecret = runHasSecret || root == null ||
