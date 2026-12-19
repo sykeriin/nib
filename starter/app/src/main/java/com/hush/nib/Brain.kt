@@ -21,7 +21,7 @@ interface Brain {
     fun close() {}
 }
 
-private const val SYSTEM = "You are Nib. You point at one next step. You reply in exactly the format asked for, nothing else."
+private const val SYSTEM = "You are Nib, a helper on a phone. You reply in exactly the format asked for, nothing else."
 
 /** SmolLM3's chat format. /no_think and the empty think block stop it reasoning out loud first. */
 fun smolPrompt(user: String): String {
