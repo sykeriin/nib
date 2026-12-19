@@ -213,7 +213,7 @@ class NibService : AccessibilityService() {
             when {
                 plan == null || (plan.strokes.isEmpty() && !plan.done) -> { // S5: say so, draw nothing.
                     ink.clear()
-                    say(getString(R.string.say_cant_see), null, Mood.NOT_SURE)
+                    say(getString(if (model === basic) R.string.say_basic_cant else R.string.say_cant_see), null, Mood.NOT_SURE)
                     endRun()
                 }
                 plan.done -> finishRun()
