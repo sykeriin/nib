@@ -152,7 +152,7 @@
     <string name="settings_cloud_key">API key</string>
     <string name="settings_cloud_bad_key">The API key has spaces or odd characters in it.</string>
     <string name="settings_use_laptop">Use my laptop over USB (Ollama)</string>
-    <string name="settings_laptop_set">Filled in for a laptop running Ollama. Press Save, then run adb reverse tcp:11434 tcp:11434 on the laptop.</string>
+    <string name="settings_laptop_set">Filled in for a laptop running Ollama. Press Save. Only use this while the USB cable is connected and the tunnel is open: otherwise another app on this device could answer in its place.</string>
     <string name="settings_cloud_https">The address must start with https, or be localhost.</string>
     <string name="settings_cards">My cards, for offers</string>
     <string name="settings_cards_hint">For example HDFC, Axis</string>

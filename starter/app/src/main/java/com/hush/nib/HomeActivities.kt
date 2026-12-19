@@ -214,6 +214,7 @@ class SettingsActivity : Activity() {
                 Toast.makeText(this, R.string.settings_cloud_bad_key, Toast.LENGTH_LONG).show()
                 return@bigButton
             }
+            if (!mayCarryKey(cloudUrl.text.toString())) cloudKey.setText("") // never saved for plain http
             s.useCloud = useCloud.isChecked; s.cloudUrl = cloudUrl.text.toString()
             s.cloudModel = cloudModel.text.toString(); s.cloudKey = cloudKey.text.toString()
             s.trustedName = name.text.toString(); s.trustedPhone = phone.text.toString(); s.ownerName = me.text.toString()

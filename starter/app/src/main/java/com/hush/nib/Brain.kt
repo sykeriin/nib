@@ -96,6 +96,9 @@ fun isSafeCloudUrl(url: String): Boolean = runCatching {
     (u.scheme.equals("https", true) || (u.scheme.equals("http", true) && here)) && !host.isNullOrBlank() && u.rawUserInfo == null
 }.getOrDefault(false)
 
+/** A key goes only over https. Plain http (localhost) never carries one. */
+fun mayCarryKey(url: String): Boolean = runCatching { java.net.URI(url.trim()).scheme.equals("https", true) }.getOrDefault(false)
+
 const val LAPTOP_URL = "http://localhost:11434/v1/chat/completions"
 const val LAPTOP_MODEL = "smollm3"
 
@@ -127,7 +130,7 @@ class CloudBrain(private val settings: Settings) : Brain {
             c.instanceFollowRedirects = false // the key must not follow a redirect elsewhere
             c.connectTimeout = 10_000; c.readTimeout = 20_000
             c.setRequestProperty("Content-Type", "application/json")
-            if (settings.cloudKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${settings.cloudKey}")
+            if (settings.cloudKey.isNotBlank() && mayCarryKey(url)) c.setRequestProperty("Authorization", "Bearer ${settings.cloudKey}")
             c.outputStream.use { it.write(cloudRequest(settings.cloudModel, redact(prompt)).toByteArray()) }
             check(c.responseCode in 200..299) { "Cloud model said ${c.responseCode}" }
             cloudReply(c.inputStream.bufferedReader().use { it.readText() })
