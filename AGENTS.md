@@ -29,6 +29,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-19 — Siddharth (with Claude Code)
+
+**Added `docs/PLAN.md`: the staged build plan.** Read it before picking up work. Stages go in order of importance: 1. "Stuck" fast and right, 2. scam stop, 3. price check, 4. memory, 5. paper mode, 6. faster model and honest website numbers, 7. point at anything. It also lists what we're borrowing from [opensky](https://github.com/saadkamal/opensky) (an open-source desktop agent): check the screen locally before asking the model, have the model reply with only a number, confirm each step really happened, and replay remembered paths with no model. No code changes.
+
 ### 2026-12-18 — Siddharth (with Claude Code)
 
 **Fixed: the on-device model never answered.** `Brain.kt`
