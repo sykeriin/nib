@@ -36,8 +36,18 @@ class InkView(context: Context) : View(context) {
             val box = boxes[s.target] ?: return@mapNotNull null
             when (s.ink) {
                 // Slightly more than a full loop, 10 dp outside the target, ends not quite meeting.
+                // Two arcs: Android takes a single arc's sweep mod 360, so 375° alone drew only 15°.
+                // Kept on screen, so a full-width row still gets a visible loop.
                 Ink.CIRCLE -> Drawn(Path().apply {
-                    addArc(RectF(box).apply { inset(-10 * dp, -10 * dp) }, -100f, 375f)
+                    val r = RectF(box).apply {
+                        inset(-10 * dp, -10 * dp)
+                        val m = 6 * dp
+                        val w = this@InkView.width; val h = this@InkView.height
+                        if (w > 0) { left = maxOf(left, m); right = minOf(right, w - m) }
+                        if (h > 0) { top = maxOf(top, m); bottom = minOf(bottom, h - m) }
+                    }
+                    addArc(r, -100f, 270f)
+                    arcTo(r, 170f, 105f, false)
                 }, Palette.BLUE, 5f)
                 Ink.STRIKE -> Drawn(Path().apply {
                     moveTo(box.left, box.bottom)

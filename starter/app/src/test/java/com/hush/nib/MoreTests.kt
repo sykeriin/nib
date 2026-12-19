@@ -198,3 +198,62 @@ class BrainTest {
         assertEquals("{}", cloudReply("""{"choices":[{"message":{"content":"<think></think>{}"}}]}"""))
     }
 }
+
+class QuickPickTest {
+    // The Settings home screen as the emulator reports it: names plus the text under them.
+    private val settings = listOf(
+        Target(1, "Search Settings", 0, 0, 1, 1),
+        Target(2, "Network & internet", 0, 0, 1, 1, "Mobile, Wi-Fi, hotspot"),
+        Target(3, "Connected devices", 0, 0, 1, 1, "Bluetooth, pairing"),
+        Target(4, "Apps", 0, 0, 1, 1, "Assistant, recent apps, default apps"),
+    )
+    @Test fun wifiFindsTheItemThatMentionsIt() = assertEquals(2, quickPick("how do I turn on wifi", settings)?.id)
+    @Test fun androidsNonBreakingHyphenMatches() =
+        assertEquals(1, quickPick("turn on wifi", listOf(Target(1, "Network & internet", 0, 0, 1, 1, "Mobile, Wi\u2011Fi, hotspot")))?.id)
+    @Test fun spelledWiFiAlsoMatches() = assertEquals(2, quickPick("turn on Wi-Fi", settings)?.id)
+    @Test fun aLongWordInsideADetailMatches() =
+        assertEquals(1, quickPick("turn on wifi", listOf(Target(1, "Internet", 0, 0, 1, 1, "AndroidWifi"), Target(2, "SIMs", 0, 0, 1, 1)))?.id)
+    @Test fun noMatchLeavesItToTheModel() = assertNull(quickPick("how do I order a pizza", settings))
+    @Test fun aTieLeavesItToTheModel() =
+        assertNull(quickPick("send this photo", listOf(Target(1, "Share", 0, 0, 1, 1), Target(2, "Share", 0, 0, 1, 1))))
+    @Test fun theWordTheySaidBeatsASimilarWord() =
+        assertEquals(2, quickPick("send this photo", listOf(Target(1, "Share", 0, 0, 1, 1), Target(2, "Send", 0, 0, 1, 1)))?.id)
+    @Test fun theActionBeatsThePhotoItself() = assertEquals(2, quickPick("how do I send this photo to my son", listOf(
+        Target(1, "Photo taken on Dec 19, 2026 1:51 PM", 0, 0, 1, 1),
+        Target(2, "Share", 0, 0, 1, 1), Target(3, "Edit", 0, 0, 1, 1), Target(4, "Trash", 0, 0, 1, 1),
+    ))?.id)
+    @Test fun wifiIsUnderInternetEvenWhenWifiIsOff() = assertEquals(1, quickPick("how do I turn on wifi", listOf(
+        Target(1, "Internet", 0, 0, 1, 1, "T-Mobile"),
+        Target(2, "Hotspot & tethering", 0, 0, 1, 1, "Off"),
+        Target(3, "Mobile network security", 0, 0, 1, 1, "Network type, encryption, notification controls"),
+    ))?.id)
+    @Test fun aTappedThingIsNotPickedAgain() =
+        assertNull(quickPick("how do I turn on wifi", settings, listOf("Network & internet")))
+}
+
+class PickTest {
+    private val targets = listOf(Target(1, "Back", 0, 0, 1, 1), Target(3, "Share", 0, 0, 1, 1))
+    @Test fun aNumberCirclesThatThing() {
+        val p = parsePick("3", targets)
+        assertEquals(listOf(Stroke(Ink.CIRCLE, 3)), p.strokes)
+        assertEquals("Tap Share", p.say)
+    }
+    @Test fun extraWordsAroundTheNumberAreFine() = assertEquals(3, parsePick("Number 3.", targets).strokes.single().target)
+    @Test fun zeroMeansDone() = assertTrue(parsePick("0", targets).done)
+    @Test fun aMadeUpNumberDrawsNothing() = assertTrue(parsePick("7", targets).let { it.strokes.isEmpty() && !it.done })
+    @Test fun noneDrawsNothing() = assertTrue(parsePick("none", targets).let { it.strokes.isEmpty() && !it.done })
+    @Test fun numberPromptAsksForANumberNotJson() {
+        val p = askPrompt("q", targets, numberOnly = true)
+        assertTrue(p.contains("only its number"))
+        assertFalse(p.contains("JSON"))
+    }
+}
+
+class FinishTest {
+    @Test fun flippingTheNamedSwitchFinishes() =
+        assertTrue(finishesTask("how do I turn on wifi", Target(1, "Use Wi\u2011Fi", 0, 0, 1, 1, toggle = true)))
+    @Test fun aRowWithoutASwitchDoesNotFinish() =
+        assertFalse(finishesTask("how do I turn on wifi", Target(1, "Wi-Fi", 0, 0, 1, 1)))
+    @Test fun aSwitchTheyDidNotNameDoesNotFinish() =
+        assertFalse(finishesTask("how do I turn on wifi", Target(1, "Airplane mode", 0, 0, 1, 1, toggle = true)))
+}

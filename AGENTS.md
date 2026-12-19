@@ -25,9 +25,42 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 4. **Ask a question by typing instead of speaking** (debug builds only):
    `adb -e shell am broadcast -n com.hush.nib/.AskReceiver --es q "'how do I turn on wifi'"`
    This hands the words to Nib exactly where the speech screen would.
-5. **Watch:** `adb -e logcat -s Nib:D` shows the model's raw reply (debug builds only). Crashes: `adb -e logcat -b crash`, `adb -e shell run-as com.hush.nib cat files/last-crash.txt`, `adb -e shell dumpsys activity exit-info com.hush.nib`.
+5. **Or use the scripts in `starter/tools/emu/`** (PowerShell, run from `starter/`):
+   - `build.ps1`: the build above, plus the unit tests.
+   - `setup.ps1`: installs the APK, pushes the model if it's missing (`-Model <folder>`), turns the service on, and waits until the model has loaded.
+   - `ask.ps1 "question" -Expect "label"`: asks once, prints what Nib circled and how long it took, plus PASS/FAIL and any crash.
+   - `follow.ps1 "question"`: plays the person, tapping whatever Nib circles until Nib says it's done.
+   - `soak.ps1 -Runs 20`: alternates the wifi and send-photo scenarios and fails on any crash or restart.
+6. **Watch:** `adb -e logcat -s Nib:D` shows the model's raw reply (debug builds only). Crashes: `adb -e logcat -b crash`, `adb -e shell run-as com.hush.nib cat files/last-crash.txt`, `adb -e shell dumpsys activity exit-info com.hush.nib`.
 
 ## Change log (newest first)
+
+### 2026-12-19 (2) — Siddharth (with Claude Code)
+
+**Stage 1 of `docs/PLAN.md`: "Stuck" fast and right.** All of it was proven on the emulator (see "Testing on the emulator").
+- **Checks the screen before asking the model** (`quickPick` in `Plan.kt`). If one item on screen clearly matches the question, Nib circles it at once, in about 1 s instead of about 20 s. The scoring: a word they said scores 3 and a similar word 2 ("internet" for "wifi"; the list is `synonyms` in `Brain.kt`), and the first real word, the action ("send"), counts double. A word in the small text under an item counts 1. A tie goes to the model. The text under items is only used for matching and is never put in a prompt.
+- **The model now replies with just a number** (local model only; the cloud model still gets JSON). `askPrompt(numberOnly = true)` + `parsePick`: `0` means done, and anything else that isn't on the list draws nothing. Items already tapped this run are no longer offered, because the model kept going round in circles.
+- **Fixed: the circle drew as a short line.** `InkView.kt`: Android reduces a single arc's sweep mod 360, so the 375° arc drew only 15°. It's now two arcs, kept on screen.
+- **Fixed: Nib couldn't see the "Use Wi‑Fi" switch.** `nib_service.xml` now declares `android:isAccessibilityTool="true"`. From Android 14, apps can hide "sensitive" controls from accessibility services that aren't tools, and Settings hides that switch. ⚠️ Google Play checks this claim: only apps whose main job is helping people use their phone may make it. That fits Nib, but keep it in mind for any store listing.
+- **Done when the named switch flips** (`finishesTask`). Tapping a switch whose name contains a word from the question ("Use Wi‑Fi" for "turn on wifi") ends the run. There is no extra model call.
+- **Step checks:** taps on Nib's own bubble or the status bar no longer count as doing the step (audit #6). A late model reply for an older step is ignored (`stepToken`).
+- **Debug builds also log** `Quick pick:`, `Target: x,y`, `Finished` and key events, so the scripts can follow along.
+- The screen check runs after the "does this screen show a code or PIN" check, so a run that saw one still never goes to the cloud.
+
+**Emulator results:**
+- "How do I turn on wifi", starting with wifi off: Network & internet → Internet → Use Wi‑Fi → "You did it!". Three steps, about 1 s each, no model call, and wifi really is on.
+- "How do I send this photo to my son" in Google Photos: the first step (Share) is circled correctly in 0.6 s.
+  - After that, the model picked Quick Share in 28 s and then wrongly said "done" (`0`) on Quick Share's setup screen. Google Messages is installed on the emulator, but it wasn't in the share sheet's first row, and Nib can't scroll to find it.
+  - So the send-photo flow is **not** passing past step 1.
+- Soak (`soak.ps1`, final build): 10 runs alternating wifi and send-photo step 1, 10 right. No crashes, and Nib's process never restarted. An earlier build also passed 20 out of 20.
+- 88 unit tests pass.
+
+**Still open:**
+- **When the model says "done", nothing checks it.** A wrong `0` shows "You did it!" before the task is done. The switch rule above covers switches only.
+- The model is weak at choosing: it answered "4" when "Internet" was the right item. Steps the screen check handles never reach it.
+- Nib can't scroll, so an item below the fold (Messages in the share sheet) is never offered.
+- **Volume-down can't be tested on the emulator.** `adb shell input keyevent` reaches Android but skips accessibility key filters, and the emulator console's `event send EV_KEY:KEY_VOLUMEDOWN` never arrives. Debug builds now log every key Nib receives (`Key <code> action=…`), so on the phone `adb logcat -s Nib:D` shows whether the hold reaches Nib.
+- The phone still has an old build.
 
 ### 2026-12-19 — Siddharth (with Claude Code)
 

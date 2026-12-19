@@ -55,6 +55,7 @@ class NibService : AccessibilityService() {
 
     // ---- A guided run ----
     private var question: String? = null
+    private var stepToken = 0 // a reply only counts for the step that asked for it
     private var skill = Skill.OTHER
     private var waitingFor: Target? = null
     private var currentPlan: Plan? = null
@@ -111,6 +112,7 @@ class NibService : AccessibilityService() {
     private val onHold = Runnable { held = true; listen() }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (debuggable) Log.d(TAG, "Key ${event.keyCode} action=${event.action} repeat=${event.repeatCount}")
         if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP && ::stop.isInitialized && stop.isShowing) {
             leaveStop() // Back always works. Let the key through too.
             return false
@@ -177,6 +179,7 @@ class NibService : AccessibilityService() {
         thinkingJob?.cancel()
         // The drop only shows "thinking" if it takes more than half a second.
         thinkingJob = scope.launch { kotlinx.coroutines.delay(500); bubble.show(getString(R.string.say_thinking), null, Mood.THINKING, onClose = ::stopAll) }
+        val step = ++stepToken
         scope.launch {
             // One look at the screen, used for both the list and the privacy check.
             val root = rootInActiveWindow
@@ -186,16 +189,27 @@ class NibService : AccessibilityService() {
             // A screen that can't be read counts as secret.
             runHasSecret = runHasSecret || root == null ||
                 mentionsSecret((readText(root).map { it.text } + hints(root) + all.map { it.label } + ask).joinToString("\n"))
+            // After the secret check, so a later cloud step still knows this run saw one.
+            // One clear match on screen: circle it now, no model needed.
+            quickPick(ask, targets, tappedLabels)?.let { t ->
+                thinkingJob?.cancel()
+                if (debuggable) Log.d(TAG, "Quick pick: ${t.label}")
+                return@launch present(Plan(cleanSay("", t.label), listOf(Stroke(Ink.CIRCLE, t.id))), targets)
+            }
             val model = if (runHasSecret) (if (modelInstalled()) local else basic) else brain
             // Only the kind of failure is logged: the message could hold the key or page text.
-            val reply = runCatching { model.ask(askPrompt(ask, targets, tappedLabels, forCloud = model === cloud)) }
+            val numberOnly = model === local
+            // Already tapped this run: not offered again (the prompt alone didn't stop the model going round in circles).
+            // shortcut: a button that really must be tapped twice (a second "Next") is hidden too; allow repeats if a flow needs it.
+            val choices = targets.filterNot { it.label in tappedLabels }
+            val reply = runCatching { model.ask(askPrompt(ask, choices, tappedLabels, forCloud = model === cloud, numberOnly = numberOnly)) }
                 .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}") }.getOrNull()
+            if (question == null || step != stepToken) return@launch // a newer question or step took over
             thinkingJob?.cancel()
-            if (question == null) return@launch
             if (reply == null) { say(getString(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
             // Debug builds only: the raw reply, to tell a bad reply from a real "can't see it".
             if (debuggable) Log.d(TAG, "Model reply: $reply")
-            val plan = parsePlan(reply, targets)
+            val plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
             when {
                 plan == null || (plan.strokes.isEmpty() && !plan.done) -> { // S5: say so, draw nothing.
                     ink.clear()
@@ -211,6 +225,7 @@ class NibService : AccessibilityService() {
     /** Draws now, or gives the hint first, depending on how much Nib has already taught this person. */
     private fun present(plan: Plan, targets: List<Target>) {
         val goal = targets.first { it.id == plan.strokes.last().target }
+        if (debuggable) Log.d(TAG, "Target: ${(goal.left + goal.right) / 2},${(goal.top + goal.bottom) / 2}") // for tools/emu/follow.ps1
         waitingFor = goal
         currentPlan = plan
         val help = helpFor(memory.guidedGoes(skill.key))
@@ -240,6 +255,7 @@ class NibService : AccessibilityService() {
     }
 
     private fun finishRun() {
+        if (debuggable) Log.d(TAG, "Finished") // for tools/emu/follow.ps1
         ink.clear()
         waitingFor = null
         memory.add(skill.sentence(settings.trustedName.ifBlank { "someone" }), skill.key)
@@ -287,13 +303,15 @@ class NibService : AccessibilityService() {
 
     private fun onTap(event: AccessibilityEvent) {
         val goal = waitingFor ?: return
+        // Taps on Nib's own bubble ("Show me", the X) or the status bar are not a try at the step.
+        if (event.packageName == packageName || event.packageName == "com.android.systemui") return
         val tapped = Rect().also { event.source?.getBoundsInScreen(it) ?: return }
         ink.clear()
         if (tapped.contains((goal.left + goal.right) / 2, (goal.top + goal.bottom) / 2)) {
             tappedLabels += goal.label
             waitingFor = null
             handler.removeCallbacks(nudge)
-            handler.postDelayed({ nextStep() }, 700) // let the next screen settle
+            handler.postDelayed({ stepDone(goal) }, 700) // let the next screen settle
         } else {
             // They tapped something else: clear the ink and look again at the new screen.
             waitingFor = null
@@ -310,7 +328,12 @@ class NibService : AccessibilityService() {
         if (event.packageName == packageName || event.packageName == "com.android.systemui") return
         tappedLabels += goal.label
         ink.clear(); waitingFor = null
-        handler.postDelayed({ nextStep() }, 700)
+        handler.postDelayed({ stepDone(goal) }, 700)
+    }
+
+    private fun stepDone(goal: Target) {
+        val ask = question ?: return
+        if (finishesTask(ask, goal)) finishRun() else nextStep()
     }
 
     private val redraw = Runnable {
@@ -338,11 +361,25 @@ class NibService : AccessibilityService() {
                 ?: node.text?.toString()?.takeIf { it.isNotBlank() }
                 ?: (0 until node.childCount).firstNotNullOfOrNull { i -> node.getChild(i)?.let(::name) }
         }
+        // The rest of the text inside a button ("Mobile, Wi-Fi, hotspot"). Stays on the phone: only used to match.
+        fun detail(node: AccessibilityNodeInfo, label: String): String {
+            val parts = mutableListOf<String>()
+            fun collect(n: AccessibilityNodeInfo) {
+                if (n.isPassword || n.isEditable || parts.size >= 6) return
+                listOfNotNull(n.text?.toString(), n.contentDescription?.toString())
+                    .filter { it.isNotBlank() && it != label }.forEach { parts += it }
+                for (i in 0 until n.childCount) n.getChild(i)?.let(::collect)
+            }
+            collect(node)
+            return parts.joinToString(" ").take(200)
+        }
+        fun hasSwitch(n: AccessibilityNodeInfo): Boolean =
+            n.isCheckable || (0 until n.childCount).any { i -> n.getChild(i)?.let(::hasSwitch) == true }
         fun walk(node: AccessibilityNodeInfo) {
             if (!node.isVisibleToUser) return
             if (node.isClickable && !node.isPassword) name(node)?.let { label ->
                 val r = Rect().also(node::getBoundsInScreen)
-                found += Target(found.size + 1, label.take(200), r.left, r.top, r.right, r.bottom)
+                found += Target(found.size + 1, label.take(200), r.left, r.top, r.right, r.bottom, detail(node, label), hasSwitch(node))
             }
             for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
         }

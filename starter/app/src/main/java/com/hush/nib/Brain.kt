@@ -21,7 +21,7 @@ interface Brain {
     fun close() {}
 }
 
-private const val SYSTEM = "You are Nib. You point at one next step. You only reply with JSON."
+private const val SYSTEM = "You are Nib. You point at one next step. You reply in exactly the format asked for, nothing else."
 
 /** SmolLM3's chat format. /no_think and the empty think block stop it reasoning out loud first. */
 fun smolPrompt(user: String): String {
@@ -51,8 +51,8 @@ class LocalBrain(private val context: Context) : Brain {
                 mapOf(
                     "prompt" to smolPrompt(prompt),
                     "temperature" to 0.0, "top_k" to 1,
-                    "n_predict" to 96,
-                    "stop" to listOf("<|im_end|>"),
+                    "n_predict" to 4, // the prompt asks for one number
+                    "stop" to listOf("<|im_end|>", "\n"),
                     // The library hands out text only token by token, to startEngine's callback.
                     "emit_partial_completion" to true,
                 ),
@@ -133,19 +133,23 @@ class CloudBrain(private val settings: Settings) : Brain {
 }
 
 private val stopWords = setOf("how", "do", "i", "to", "the", "a", "an", "this", "that", "it", "my", "me", "can", "you", "please", "want", "on", "in", "of", "and", "is", "with", "for", "what", "where", "show", "help")
-private val synonyms = mapOf(
+internal val synonyms = mapOf(
     "send" to setOf("share", "send", "post", "forward"), "share" to setOf("share", "send", "post"),
     "photo" to setOf("photo", "photos", "picture", "image", "gallery"), "picture" to setOf("photo", "picture", "image"),
     "message" to setOf("message", "messages", "chat", "sms"), "call" to setOf("call", "phone", "dial"),
     "back" to setOf("back", "return"), "search" to setOf("search", "find"), "settings" to setOf("settings", "setting", "gear"),
     "save" to setOf("save", "download"), "delete" to setOf("delete", "remove", "trash", "bin"),
+    // Where phone settings live: Wi-Fi sits under "Internet" / "Network & internet".
+    "wifi" to setOf("wifi", "internet", "wireless", "wlan"),
 )
 
+/** The words of the question, with the little ones dropped. */
+fun questionWords(question: String): Set<String> =
+    question.lowercase().split(Regex("[^a-z]+")).filter { it.length > 1 && it !in stopWords }.toSet()
+
 /** The words of the question, with the little ones dropped and similar words added. */
-fun wantedWords(question: String): Set<String> {
-    val base = question.lowercase().split(Regex("[^a-z]+")).filter { it.length > 1 && it !in stopWords }
-    return base.flatMap { w -> listOf(w) + (synonyms[w] ?: emptySet()) }.toSet()
-}
+fun wantedWords(question: String): Set<String> =
+    questionWords(question).flatMap { w -> listOf(w) + (synonyms[w] ?: emptySet()) }.toSet()
 
 /** Reads the prompt askPrompt() wrote, picks the button whose name shares the most words with the question, and answers as JSON. */
 fun basicAnswer(prompt: String): String {
