@@ -144,7 +144,6 @@ fun parsePick(reply: String, targets: List<Target>): Plan {
     val head = reply.trim().lowercase()
     if (head.startsWith("scroll")) return Plan("", emptyList(), kind = "scroll")
     if (head.startsWith("back")) return Plan("", emptyList(), kind = "back")
-    if (head.startsWith("say")) return Plan(cleanChat(reply.trim().drop(3)), emptyList(), kind = "chat")
     val n = Regex("-?\\d+").find(reply)?.value?.toIntOrNull()
     if (n == 0) return Plan("You did it!", emptyList(), done = true)
     val t = targets.firstOrNull { it.id == n } ?: return Plan("", emptyList())

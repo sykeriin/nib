@@ -422,11 +422,11 @@ class NibService : AccessibilityService() {
      */
     private fun screenRoots(): List<AccessibilityNodeInfo> {
         val active = rootInActiveWindow ?: return emptyList()
-        // Two-pane screens can be two apps (Settings' menu beside a stylus page). Another app's window is only
-        // read when the model runs on this phone or your own laptop. With an internet cloud model, same app only.
+        // Two-pane screens can be two apps (Settings' menu beside a stylus page). Only the same app, or the system Settings app when
+        // the model runs on this phone or your own laptop, is read. With an internet cloud model, same app only.
         val sameAppOnly = settings.useCloud && !isLaptopUrl(settings.cloudUrl)
         val others = windows.orEmpty().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
-            .mapNotNull { it.root }.filter { it.windowId != active.windowId && it.packageName != packageName && (!sameAppOnly || it.packageName == active.packageName) }
+            .mapNotNull { it.root }.filter { it.windowId != active.windowId && it.packageName != packageName && (it.packageName == active.packageName || (!sameAppOnly && it.packageName == "com.android.settings")) }
         return listOf(active) + others
     }
 
