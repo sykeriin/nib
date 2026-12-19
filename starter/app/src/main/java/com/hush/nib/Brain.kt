@@ -88,10 +88,16 @@ class LocalBrain(private val context: Context) : Brain {
 }
 
 /** An https address only: the question and the key are never sent in the clear. */
+/** https anywhere, or plain http only to this phone itself (a laptop reached over the USB cable). */
 fun isSafeCloudUrl(url: String): Boolean = runCatching {
     val u = java.net.URI(url.trim())
-    u.scheme.equals("https", true) && !u.host.isNullOrBlank() && u.rawUserInfo == null
+    val host = u.host?.lowercase()
+    val here = host == "localhost" || host == "127.0.0.1"
+    (u.scheme.equals("https", true) || (u.scheme.equals("http", true) && here)) && !host.isNullOrBlank() && u.rawUserInfo == null
 }.getOrDefault(false)
+
+const val LAPTOP_URL = "http://localhost:11434/v1/chat/completions"
+const val LAPTOP_MODEL = "smollm3"
 
 fun cloudRequest(model: String, prompt: String): String = JSONObject()
     .put("model", model).put("temperature", 0).put("max_tokens", 120)
@@ -113,7 +119,7 @@ fun isValidKey(key: String): Boolean = key.all { it.code in 33..126 }
 class CloudBrain(private val settings: Settings) : Brain {
     override suspend fun ask(prompt: String): String = withContext(Dispatchers.IO) {
         val url = settings.cloudUrl
-        check(isSafeCloudUrl(url)) { "The cloud address must start with https" }
+        check(isSafeCloudUrl(url)) { "The cloud address must start with https (or be localhost)" }
         check(isValidKey(settings.cloudKey)) { "The API key has spaces or odd characters in it" }
         val c = URL(url).openConnection() as HttpURLConnection
         try {

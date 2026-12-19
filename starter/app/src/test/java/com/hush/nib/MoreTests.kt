@@ -191,6 +191,10 @@ class BrainTest {
         assertTrue(isSafeCloudUrl("https://example.test/v1/chat/completions"))
         assertFalse(isSafeCloudUrl("http://example.test/v1"))
         assertFalse(isSafeCloudUrl("https://a@example.test/v1"))
+        assertTrue(isSafeCloudUrl(LAPTOP_URL))
+        assertFalse(isSafeCloudUrl("http://example.test/v1"))
+        assertFalse(isSafeCloudUrl("http://localhost.evil.test/v1"))
+        assertFalse(isSafeCloudUrl("http://192.168.1.5:11434/v1"))
         assertFalse(isSafeCloudUrl("not a url"))
     }
     @Test fun cloudMessagesRoundTrip() {

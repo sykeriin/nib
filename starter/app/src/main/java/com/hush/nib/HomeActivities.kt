@@ -196,7 +196,11 @@ class SettingsActivity : Activity() {
         val cloudUrl = field(getString(R.string.settings_cloud_url), s.cloudUrl).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI }
         val cloudModel = field(getString(R.string.settings_cloud_model), s.cloudModel)
         val cloudKey = field(getString(R.string.settings_cloud_key), s.cloudKey).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
-        val cloudFields = listOf(cloudUrl, cloudModel, cloudKey)
+        val laptop = outlineButton(getString(R.string.settings_use_laptop)) {
+            useCloud.isChecked = true; cloudUrl.setText(LAPTOP_URL); cloudModel.setText(LAPTOP_MODEL); cloudKey.setText("")
+            Toast.makeText(this, R.string.settings_laptop_set, Toast.LENGTH_LONG).show()
+        }
+        val cloudFields = listOf(cloudUrl, cloudModel, cloudKey, laptop)
         fun showCloud(on: Boolean) = cloudFields.forEach { it.visibility = if (on) View.VISIBLE else View.GONE }
         showCloud(s.useCloud)
         useCloud.setOnCheckedChangeListener { _, on -> showCloud(on) }
@@ -228,7 +232,7 @@ class SettingsActivity : Activity() {
             headText(getString(R.string.setup_who_title)), name, phone, me, textThem,
             headText(getString(R.string.settings_help)), voice, floating, online,
             headText(getString(R.string.settings_model)), bodyText(getString(R.string.settings_model_note), grey = true),
-            useCloud, cloudUrl, cloudModel, cloudKey,
+            useCloud, cloudUrl, cloudModel, cloudKey, laptop,
             headText(getString(R.string.settings_cards)), cards,
             headText(getString(R.string.home_sites)), sites,
             FrameLayout(this).apply { minimumHeight = dp(16) },
