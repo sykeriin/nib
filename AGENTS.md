@@ -35,6 +35,16 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-19 (6) — Durva (with Claude Code)
+
+**Proper app navigation, a Camera tab that gives tutorials, and a cuter Home.** Tested on the Xiaomi Pad 6 (typed and tapped); not on the S24 FE or the emulator.
+- **Bottom nav bar** (`Ui.kt`: `Tab`, `navScreen`, `goTab`): Home, Camera, Memory, Settings. Home stays under the other tabs, so Back from any tab lands on Home. Second-level screens (How Nib works, demos, check a page of maths) get a **back arrow** (`backScreen`, `backBar`). On tablets the content stays a 700 dp column.
+- **Camera tab** (`Look.kt`, `CameraActivity`): point at something (a pan, a router), optionally type what you need, tap "Look and help". The phone recognises it with ML Kit (image labels and printed text; new dependency `image-labeling`), and only those words go to the model: never the photo. Emails and long numbers are blanked, the printed text is cut to 300 characters and marked as untrusted, and if it mentions a code or PIN the cloud model is skipped (`NibService.tell`). The reply (one "It looks like…" line, then 3 to 6 steps) is shown with links and phone numbers removed (`cleanTutorial`) and a "can be wrong" note. "Ask again" reruns the same photo with a new question. "Check a page of maths" is one tap away, and has its own back arrow now.
+- **Brain.tell()** (`Brain.kt`): a longer reply for tutorials. The local model gets 260 tokens (picks still get 4), the cloud 700.
+- **Home** (`HomeActivities.kt`): the mascot floats and has soft cheeks and sparkles; "Hi, I'm Nib!"; four tiles (Point at something, Check my maths, Memory, How Nib works). Original colours kept on purpose. Settings moved from a button into the nav bar.
+- **Found:** with the laptop model, the camera needs `adb reverse tcp:11434 tcp:11434` active, or "Nib could not get an answer" shows. A dark photo gives sky/space labels and a generic tutorial. Try a real object.
+- 99 unit tests pass (new: `lookPrompt`, `cleanTutorial`).
+
 ### 2026-12-19 (5) — Siddharth (with Claude Code)
 
 **From two hand tests on the S24 FE ("open Play Store", "enable dark mode"), all re-checked on the phone with `-Device d`.**

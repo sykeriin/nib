@@ -43,7 +43,7 @@ class GuideActivity : Activity() {
             bodyText(getString(body), grey = true),
         )
 
-        setContentView(screen(column(
+        setContentView(backScreen(column(
             titleText(getString(R.string.guide_title)),
             bodyText(getString(R.string.guide_intro)),
             step(1, R.string.guide_1_title, R.string.guide_1),

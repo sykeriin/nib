@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -146,3 +147,125 @@ fun Context.screen(content: View): View = ScrollView(this).apply {
     addView(content)
     clearOfSystemBars()
 }
+
+// ---- Navigation: a bottom bar for the four main places, a back arrow for everything else ----
+
+enum class Tab(val label: Int, val screen: Class<out android.app.Activity>) {
+    HOME(R.string.nav_home, HomeActivity::class.java),
+    CAMERA(R.string.nav_camera, CameraActivity::class.java),
+    MEMORY(R.string.nav_memory, MemoryActivity::class.java),
+    SETTINGS(R.string.nav_settings, SettingsActivity::class.java),
+}
+
+/** Moves to another main place. Home stays underneath, so Back from any tab lands on Home. */
+fun android.app.Activity.goTab(tab: Tab) {
+    if (tab.screen == this::class.java) return
+    val go = android.content.Intent(this, tab.screen).addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
+    if (tab == Tab.HOME) go.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    startActivity(go)
+    if (this !is HomeActivity && tab != Tab.HOME) finish()
+    @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+}
+
+/** A small line drawing for each tab, so the bar needs no image files. */
+internal class TabIcon(context: Context, private val tab: Tab) : View(context) {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND
+        strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+    var tint = Palette.SOFT
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    override fun onDraw(c: android.graphics.Canvas) {
+        val s = minOf(width, height) / 24f
+        c.translate((width - 24 * s) / 2, (height - 24 * s) / 2); c.scale(s, s)
+        paint.color = tint; paint.strokeWidth = 2f
+        val p = android.graphics.Path()
+        when (tab) {
+            Tab.HOME -> { p.moveTo(3f, 11f); p.lineTo(12f, 3f); p.lineTo(21f, 11f); p.moveTo(5f, 9.5f); p.lineTo(5f, 21f); p.lineTo(19f, 21f); p.lineTo(19f, 9.5f)
+                p.moveTo(10f, 21f); p.lineTo(10f, 14f); p.lineTo(14f, 14f); p.lineTo(14f, 21f) }
+            Tab.CAMERA -> { c.drawRoundRect(2.5f, 6.5f, 21.5f, 20f, 3f, 3f, paint); c.drawCircle(12f, 13f, 4f, paint)
+                p.moveTo(8f, 6.5f); p.lineTo(9.5f, 4f); p.lineTo(14.5f, 4f); p.lineTo(16f, 6.5f) }
+            Tab.MEMORY -> { p.moveTo(5f, 4f); p.lineTo(19f, 4f); p.moveTo(5f, 10f); p.lineTo(19f, 10f); p.moveTo(5f, 16f); p.lineTo(13f, 16f)
+                p.moveTo(5f, 21f); p.lineTo(10f, 21f); c.drawCircle(18f, 18.5f, 3f, paint) }
+            Tab.SETTINGS -> { p.moveTo(4f, 7f); p.lineTo(20f, 7f); p.moveTo(4f, 17f); p.lineTo(20f, 17f)
+                c.drawCircle(9f, 7f, 2.6f, android.graphics.Paint(paint).apply { style = android.graphics.Paint.Style.FILL; color = Palette.WATER })
+                c.drawCircle(9f, 7f, 2.6f, paint)
+                c.drawCircle(15f, 17f, 2.6f, android.graphics.Paint(paint).apply { style = android.graphics.Paint.Style.FILL; color = Palette.WATER })
+                c.drawCircle(15f, 17f, 2.6f, paint) }
+        }
+        c.drawPath(p, paint)
+    }
+}
+
+private fun android.app.Activity.navBar(current: Tab): View = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL
+    setBackgroundColor(Color.WHITE); elevation = dp(8).toFloat()
+    Tab.values().forEach { tab ->
+        val on = tab == current
+        val colour = if (on) Palette.BLUE else Palette.SOFT
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(8)); minimumHeight = dp(64)
+            contentDescription = getString(tab.label); isClickable = true; isFocusable = true
+            if (on) isSelected = true
+            addView(TabIcon(context, tab).apply { tint = colour }, LinearLayout.LayoutParams(dp(28), dp(28)))
+            addView(TextView(context).apply { text = getString(tab.label); style(13f, if (on) 800 else 550, colour); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0) })
+            setOnClickListener { goTab(tab) }
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+    }
+}
+
+/** A main screen: scrolling content with the bottom bar under it, both kept clear of the system bars. */
+fun android.app.Activity.navScreen(content: View, current: Tab, background: android.graphics.drawable.Drawable? = null): View = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    if (background != null) this.background = background else setBackgroundColor(Palette.WATER)
+    addView(ScrollView(context).apply { isFillViewport = true; addView(capWidth(content)) }, LinearLayout.LayoutParams(MATCH, 0, 1f))
+    addView(navBar(current), LinearLayout.LayoutParams(MATCH, WRAP))
+    clearOfSystemBars()
+}
+
+/** A left-pointing arrow, 48 dp square, for going back. */
+private class ArrowBack(context: Context) : View(context) {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+        color = Palette.INK
+    }
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+    override fun onDraw(c: android.graphics.Canvas) {
+        val s = minOf(width, height) / 24f
+        c.translate((width - 24 * s) / 2, (height - 24 * s) / 2); c.scale(s, s)
+        paint.strokeWidth = 2.4f
+        val p = android.graphics.Path().apply { moveTo(19f, 12f); lineTo(5f, 12f); moveTo(11f, 5.5f); lineTo(4.5f, 12f); lineTo(11f, 18.5f) }
+        c.drawPath(p, paint)
+    }
+}
+
+/** The row at the top of a second-level screen: a back arrow and a title. */
+fun android.app.Activity.backBar(title: CharSequence = "", onBack: () -> Unit = { finish() }): View = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+    setPadding(dp(8), dp(6), dp(16), dp(6))
+    addView(FrameLayout(context).apply {
+        contentDescription = getString(R.string.nav_back); isClickable = true; isFocusable = true
+        background = RippleDrawable(ColorStateList.valueOf(0x33808CC0), null, rounded(Color.WHITE, 100))
+        addView(ArrowBack(context), FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+        setOnClickListener { onBack() }
+    }, LinearLayout.LayoutParams(dp(48), dp(48)))
+    addView(TextView(context).apply { text = title; style(20f, 700, head = true); setPadding(dp(8), 0, 0, 0) }, LinearLayout.LayoutParams(0, WRAP, 1f))
+}
+
+/** A second-level screen: back bar on top, scrolling content under it. */
+fun android.app.Activity.backScreen(content: View, title: CharSequence = "", onBack: () -> Unit = { finish() }): View = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL; setBackgroundColor(Palette.WATER)
+    addView(backBar(title, onBack), LinearLayout.LayoutParams(MATCH, WRAP))
+    addView(ScrollView(context).apply { isFillViewport = true; addView(capWidth(content)) }, LinearLayout.LayoutParams(MATCH, 0, 1f))
+    clearOfSystemBars()
+}
+
+/** A tab's line drawing in a chosen colour, for tiles. */
+fun TabBadge(context: Context, tab: Tab, colour: Int): View = TabIcon(context, tab).also { it.tint = colour }
+
+/** On a tablet, content stays a phone-ish column in the middle instead of stretching across the screen. */
+private fun Context.capWidth(content: View): View =
+    if (resources.configuration.screenWidthDp <= 760) content
+    else FrameLayout(this).apply { addView(content, FrameLayout.LayoutParams(dp(700), WRAP, Gravity.CENTER_HORIZONTAL)) }

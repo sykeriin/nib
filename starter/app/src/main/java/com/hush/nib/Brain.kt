@@ -18,6 +18,8 @@ import org.nehuatl.llamacpp.LlamaAndroid
 interface Brain {
     suspend fun warmUp() {}
     suspend fun ask(prompt: String): String
+    /** A longer answer, a few sentences, for the camera tutorials. */
+    suspend fun tell(prompt: String): String = ask(prompt)
     fun close() {}
 }
 
@@ -42,7 +44,10 @@ class LocalBrain(private val context: Context) : Brain {
     /** Can take a while the first time. Call it when Nib is switched on, not when someone asks. */
     override suspend fun warmUp() = lock.withLock { withContext(Dispatchers.IO) { ready() }; Unit }
 
-    override suspend fun ask(prompt: String): String = lock.withLock {
+    override suspend fun ask(prompt: String): String = run(prompt, 4, listOf("<|im_end|>", "\n"))
+    override suspend fun tell(prompt: String): String = run(prompt, 260, listOf("<|im_end|>"))
+
+    private suspend fun run(prompt: String, nPredict: Int, stop: List<String>): String = lock.withLock {
         withContext(Dispatchers.IO) {
             val ctx = ready()
             reply.setLength(0)
@@ -51,8 +56,8 @@ class LocalBrain(private val context: Context) : Brain {
                 mapOf(
                     "prompt" to smolPrompt(prompt),
                     "temperature" to 0.0, "top_k" to 1,
-                    "n_predict" to 4, // the prompt asks for one number
-                    "stop" to listOf("<|im_end|>", "\n"),
+                    "n_predict" to nPredict, // picks ask for one number; tutorials get a few lines
+                    "stop" to stop,
                     // The library hands out text only token by token, to startEngine's callback.
                     "emit_partial_completion" to true,
                 ),
@@ -106,9 +111,9 @@ fun mayCarryKey(url: String): Boolean = runCatching { java.net.URI(url.trim()).s
 const val LAPTOP_URL = "http://localhost:11434/v1/chat/completions"
 const val LAPTOP_MODEL = "smollm3"
 
-fun cloudRequest(model: String, prompt: String): String = JSONObject()
+fun cloudRequest(model: String, prompt: String, maxTokens: Int = 600): String = JSONObject()
     // 600, not 120: models that think first (Claude Haiku 5.5) count thinking here, and ran out before answering.
-    .put("model", model).put("temperature", 0).put("max_tokens", 600)
+    .put("model", model).put("temperature", 0).put("max_tokens", maxTokens)
     .put("messages", JSONArray()
         .put(JSONObject().put("role", "system").put("content", "$SYSTEM /no_think"))
         .put(JSONObject().put("role", "user").put("content", prompt)))
@@ -129,7 +134,10 @@ fun isValidKey(key: String): Boolean = key.all { it.code in 33..126 }
  * OpenAI-style service you choose. Password boxes are never read, and the scam check stays on the phone.
  */
 class CloudBrain(private val settings: Settings) : Brain {
-    override suspend fun ask(prompt: String): String = withContext(Dispatchers.IO) {
+    override suspend fun ask(prompt: String): String = send(prompt, 600)
+    override suspend fun tell(prompt: String): String = send(prompt, 900)
+
+    private suspend fun send(prompt: String, maxTokens: Int): String = withContext(Dispatchers.IO) {
         val url = settings.cloudUrl
         check(isSafeCloudUrl(url)) { "The cloud address must start with https (or be localhost)" }
         check(isValidKey(settings.cloudKey)) { "The API key has spaces or odd characters in it" }
@@ -140,7 +148,7 @@ class CloudBrain(private val settings: Settings) : Brain {
             c.connectTimeout = 10_000; c.readTimeout = 20_000
             c.setRequestProperty("Content-Type", "application/json")
             if (settings.cloudKey.isNotBlank() && mayCarryKey(url)) c.setRequestProperty("Authorization", "Bearer ${settings.cloudKey}")
-            c.outputStream.use { it.write(cloudRequest(settings.cloudModel, redact(prompt)).toByteArray()) }
+            c.outputStream.use { it.write(cloudRequest(settings.cloudModel, redact(prompt), maxTokens).toByteArray()) }
             check(c.responseCode in 200..299) { "Cloud model said ${c.responseCode}" }
             cloudReply(c.inputStream.bufferedReader().use { it.readText() })
         } catch (e: Exception) {

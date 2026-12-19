@@ -24,14 +24,16 @@ private fun Context.nibEnabled(): Boolean =
     AndroidSettings.Secure.getString(contentResolver, AndroidSettings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
         .orEmpty().contains("$packageName/")
 
-/** The drop with a pen loop drawn round it: what Nib does, in one picture. The loop draws itself once. */
+/** The drop with a pen loop drawn round it, soft cheeks and a gentle bob. The loop draws itself once. */
 class HeroView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var drawnSoFar = 1f
+    private var bob = 0f // 0..1, drives the float and the twinkle
     private val loop = Path().apply {
         moveTo(39f, 9f); cubicTo(62f, 2f, 91f, 18f, 94f, 46f); cubicTo(97f, 74f, 76f, 95f, 49f, 95f)
         cubicTo(22f, 95f, 5f, 76f, 6f, 48f); cubicTo(7f, 20f, 26f, 7f, 60f, 8f)
     }
+    private var bobber: ValueAnimator? = null
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
@@ -44,19 +46,67 @@ class HeroView(context: Context) : View(context) {
             drawnSoFar = 0f
             start()
         }
+        bobber = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 2600; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener { bob = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() { bobber?.cancel(); super.onDetachedFromWindow() }
+
+    private fun sparkle(c: Canvas, x: Float, y: Float, r: Float, colour: Int) {
+        paint.style = Paint.Style.FILL; paint.color = colour
+        c.drawPath(Path().apply {
+            moveTo(x, y - r); quadTo(x, y, x + r, y); quadTo(x, y, x, y + r); quadTo(x, y, x - r, y); quadTo(x, y, x, y - r); close()
+        }, paint)
     }
 
     override fun onDraw(canvas: Canvas) {
         val size = minOf(width, height).toFloat()
         canvas.translate((width - size) / 2, (height - size) / 2)
         canvas.concat(Matrix().apply { setScale(size / 100f, size / 100f) })
+        // soft glow behind the drop
+        paint.style = Paint.Style.FILL; paint.color = Palette.TINT
+        canvas.drawCircle(50f, 52f, 46f, paint)
+        sparkle(canvas, 14f, 24f, 4f + 2.5f * bob, Palette.SUN)
+        sparkle(canvas, 88f, 30f, 6.5f - 2.5f * bob, Palette.PALE)
+        sparkle(canvas, 84f, 80f, 3.5f + 2f * bob, Palette.PALE)
+        canvas.save(); canvas.translate(0f, -2.5f * bob)
         drawDrop(canvas, paint, Palette.BLUE, 0f)
+        // soft cheeks
+        paint.style = Paint.Style.FILL; paint.color = 0x99B9C4FF.toInt()
+        canvas.drawOval(32.5f, 66f, 40.5f, 72f, paint); canvas.drawOval(59.5f, 66f, 67.5f, 72f, paint)
+        canvas.restore()
         paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
         paint.strokeWidth = 4f; paint.color = Palette.BLUE
         val part = Path()
         PathMeasure(loop, false).let { it.getSegment(0f, it.length * drawnSoFar, part, true) }
         canvas.drawPath(part, paint)
     }
+}
+
+/** A pastel tile with a round white badge, the way the home screen offers things to do. */
+private fun Context.tile(fill: Int, badge: View, title: Int, sub: Int, onClick: () -> Unit) = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    minimumHeight = dp(150)
+    setPadding(dp(18), dp(16), dp(18), dp(16))
+    background = android.graphics.drawable.RippleDrawable(
+        android.content.res.ColorStateList.valueOf(0x33808CC0), rounded(fill, 28), rounded(Color.WHITE, 28))
+    isClickable = true; isFocusable = true
+    addView(FrameLayout(context).apply {
+        background = rounded(Palette.TINT, 100)
+        addView(badge, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+    }, LinearLayout.LayoutParams(dp(46), dp(46)))
+    addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+    addView(TextView(context).apply { text = getString(title); style(19f, 750, head = true); setPadding(0, dp(10), 0, 0) })
+    addView(TextView(context).apply { text = getString(sub); style(14.5f, 400, Palette.SOFT); setPadding(0, dp(2), 0, 0) })
+    setOnClickListener { onClick() }
+}
+
+private fun Context.glyph(text: String, colour: Int) = TextView(this).apply {
+    this.text = text; style(22f, 900, colour, head = true); gravity = Gravity.CENTER; includeFontPadding = false
 }
 
 private fun Context.modeText(): Int {
@@ -86,13 +136,12 @@ class HomeActivity : Activity() {
         val on = nibEnabled()
         val top = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(context).apply { text = getString(R.string.app_name); style(28f, 900, Palette.BLUE, head = true) },
+            addView(TextView(context).apply { text = getString(R.string.app_name); style(30f, 900, Palette.BLUE, head = true) },
                 LinearLayout.LayoutParams(0, -2, 1f))
             addView(TextView(context).apply {
-                text = getString(R.string.home_settings); style(17f, 650, Palette.INK)
-                gravity = Gravity.CENTER; minHeight = dp(48); setPadding(dp(18), 0, dp(18), 0)
-                background = rounded(Color.WHITE, 100)
-                setOnClickListener { startActivity(Intent(context, SettingsActivity::class.java)) }
+                text = getString(if (on) R.string.home_chip_on else R.string.home_chip_off); style(15f, 700, Palette.INK)
+                gravity = Gravity.CENTER; minHeight = dp(40); setPadding(dp(16), 0, dp(16), 0)
+                background = rounded(if (on) Palette.GREEN else Palette.SUN, 100)
             })
         }
         val status = card(
@@ -105,20 +154,34 @@ class HomeActivity : Activity() {
                 style(16f, 400, if (on) Palette.INK else Color.WHITE)
             },
         ).apply {
-            background = rounded(if (on) Palette.GREEN else Palette.INK, 24)
+            background = rounded(if (on) Palette.GREEN else Palette.INK, 28)
             if (!on) addView(bigButton(getString(R.string.home_turn_on), Palette.SUN, Palette.INK) { openNibSwitch() })
+        }
+
+        val tiles = listOf(
+            tile(Color.WHITE, TabBadge(this, Tab.CAMERA, Palette.BLUE), R.string.home_look, R.string.home_look_sub_short) { goTab(Tab.CAMERA) },
+            tile(Color.WHITE, glyph("\u00d7", Palette.BLUE), R.string.home_paper_short, R.string.home_paper_sub_short) { startActivity(Intent(this, PageActivity::class.java)) },
+            tile(Color.WHITE, TabBadge(this, Tab.MEMORY, Palette.BLUE), R.string.home_memory_short, R.string.home_memory_sub_short) { goTab(Tab.MEMORY) },
+            tile(Color.WHITE, glyph("?", Palette.BLUE), R.string.home_guide_short, R.string.home_guide_sub_short) { startActivity(Intent(this, GuideActivity::class.java)) },
+        )
+        fun row(a: View, b: View) = LinearLayout(this).apply {
+            addView(a, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+            addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+            layoutParams = fullWidth(12)
+        }
+        val demos = TextView(this).apply {
+            text = getString(R.string.home_demos); style(16f, 650, Palette.BLUE); gravity = Gravity.CENTER
+            minHeight = dp(52); setOnClickListener { startActivity(Intent(context, DemoActivity::class.java)) }
         }
         val home = column(
             top,
-            HeroView(this).apply { layoutParams = LinearLayout.LayoutParams(-1, dp(190)).apply { topMargin = dp(18) } },
-            titleText(getString(R.string.home_headline)).apply { style(34f, 800, head = true); gravity = Gravity.CENTER },
+            HeroView(this).apply { layoutParams = LinearLayout.LayoutParams(-1, dp(200)).apply { topMargin = dp(8) } },
+            titleText(getString(R.string.home_hi)).apply { style(32f, 850, head = true); gravity = Gravity.CENTER },
             bodyText(getString(R.string.home_sub), grey = true).apply { gravity = Gravity.CENTER },
             status,
             bodyText(getString(modeText()), grey = true).apply { gravity = Gravity.CENTER },
-            choice(getString(R.string.home_guide), getString(R.string.home_guide_sub)) { startActivity(Intent(this, GuideActivity::class.java)) },
-            choice(getString(R.string.home_paper), getString(R.string.home_paper_sub)) { startActivity(Intent(this, PageActivity::class.java)) },
-            choice(getString(R.string.home_memory), getString(R.string.home_memory_sub)) { startActivity(Intent(this, MemoryActivity::class.java)) },
-            choice(getString(R.string.home_demos), getString(R.string.home_demos_sub)) { startActivity(Intent(this, DemoActivity::class.java)) },
+            row(tiles[0], tiles[1]), row(tiles[2], tiles[3]),
+            demos,
         )
         if (Diagnostics.hasProblem(this)) home.addView(card(
             TextView(this).apply { text = getString(R.string.crash_title); style(20f, 700, head = true) },
@@ -129,7 +192,7 @@ class HomeActivity : Activity() {
                 Settings(this).crashSeenAt = System.currentTimeMillis(); render()
             },
         ), 1) // near the top, where it will be seen
-        setContentView(screen(home))
+        setContentView(navScreen(home, Tab.HOME))
     }
 }
 
@@ -231,7 +294,7 @@ class SettingsActivity : Activity() {
             NibService.instance?.warmUp()
             Toast.makeText(this, R.string.setup_saved, Toast.LENGTH_SHORT).show()
         }
-        setContentView(screen(column(
+        setContentView(navScreen(column(
             titleText(getString(R.string.settings_title)),
             headText(getString(R.string.setup_who_title)), name, phone, me, textThem,
             headText(getString(R.string.settings_help)), voice, voicePick, floating, online,
@@ -241,6 +304,6 @@ class SettingsActivity : Activity() {
             headText(getString(R.string.home_sites)), sites,
             FrameLayout(this).apply { minimumHeight = dp(16) },
             save,
-        )))
+        ), Tab.SETTINGS))
     }
 }

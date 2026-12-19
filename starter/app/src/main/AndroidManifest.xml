@@ -39,6 +39,7 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true" android:taskAffinity="" />
         <activity android:name=".PageActivity" android:exported="false" />
+        <activity android:name=".CameraActivity" android:exported="false" />
         <activity android:name=".MemoryActivity" android:exported="false" />
         <activity android:name=".BiometricActivity" android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"

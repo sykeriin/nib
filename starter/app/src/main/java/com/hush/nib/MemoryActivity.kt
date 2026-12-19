@@ -18,7 +18,7 @@ class MemoryActivity : Activity() {
         super.onCreate(savedInstanceState)
         store = MemoryStore(File(filesDir, "memory.json")) { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
         list = column()
-        setContentView(screen(list))
+        setContentView(navScreen(list, Tab.MEMORY))
     }
 
     override fun onResume() { super.onResume(); refresh() }

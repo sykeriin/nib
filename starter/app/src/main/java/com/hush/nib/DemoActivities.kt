@@ -7,7 +7,7 @@ import android.text.InputType
 import android.view.View
 import android.widget.Toast
 
-private fun Activity.page(vararg views: View): View = screen(column(*views))
+private fun Activity.page(vararg views: View): View = backScreen(column(*views))
 
 /** The demo pages live in the app so the demos work in flight mode and never touch a real site. */
 class DemoActivity : Activity() {

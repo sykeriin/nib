@@ -45,6 +45,22 @@ class NibService : AccessibilityService() {
         modelInstalled() -> local
         else -> basic
     }
+    /**
+     * A few lines of help for the camera. [text] is what the camera read off the object: if it asks for a code
+     * or PIN it stays on this phone, never the cloud. Returns "" when there is no model to ask (Basic mode).
+     */
+    suspend fun tell(prompt: String, text: String): String {
+        val secret = mentionsSecret(text)
+        val model: Brain = when {
+            settings.useCloud && !secret -> cloud
+            modelInstalled() -> local
+            else -> return ""
+        }
+        return model.tell(prompt)
+    }
+
+    fun usingCloud() = settings.useCloud
+
     private fun modelInstalled() = java.io.File(getExternalFilesDir(null), LocalBrain.MODEL_FILE).exists()
     private lateinit var bubble: Bubble
     private lateinit var stop: StopPanel

@@ -53,10 +53,24 @@ class PageActivity : androidx.fragment.app.FragmentActivity() {
         showStart()
     }
 
-    private fun swap(v: View) { root.removeAllViews(); root.addView(v, FrameLayout.LayoutParams(-1, -1)) }
+    private var atStart = true
+
+    private fun swap(v: View) {
+        root.removeAllViews()
+        val page = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            addView(backBar(getString(R.string.paper_title)) { if (atStart) finish() else showStart() }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(v, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        root.addView(page, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { if (atStart) super.onBackPressed() else showStart() }
 
     // ---- 1. Take a photo (camera asked for the first time it is used) ----
     private fun showStart() {
+        atStart = true
         val preview = PreviewView(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(16)) }
         col.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -129,6 +143,7 @@ class PageActivity : androidx.fragment.app.FragmentActivity() {
     }
 
     private fun showMessage(text: String) {
+        atStart = false
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(24), dp(20), dp(24)) }
         col.addView(titleText(getString(R.string.paper_title))); col.addView(bodyText(text))
         col.addView(bigButton(getString(R.string.paper_another)) { showStart() })
@@ -137,6 +152,7 @@ class PageActivity : androidx.fragment.app.FragmentActivity() {
 
     // ---- 3. "Did I read this right?" Any line can be fixed before checking. ----
     private fun showReview() {
+        atStart = false
         val edits = readLines.map { field("", it.text.replace('×', 'x')) }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(24)) }
         col.addView(titleText(getString(R.string.paper_did_i_read)))
@@ -161,6 +177,7 @@ class PageActivity : androidx.fragment.app.FragmentActivity() {
 
     // ---- 4. Check, circle, hint ----
     private fun check(lines: List<String>) {
+        atStart = false
         tries++
         val kept = lines.withIndex().filter { it.value.isNotBlank() }
         val slip = try { firstSlip(kept.map { it.value }) } catch (e: IllegalArgumentException) { return showMessage(getString(R.string.paper_cant_check)) }

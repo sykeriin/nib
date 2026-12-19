@@ -179,4 +179,34 @@
     <!-- Demos -->
     <string name="demo_title">Demo pages</string>
     <string name="demo_footer">Demo page. Nothing typed here is saved or sent.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_camera">Camera</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_back">Back</string>
+    <string name="home_look">Point at something</string>
+    <string name="home_look_sub">Cooking, fixing, setting up: show Nib and get the steps.</string>
+    <string name="look_title">Point and ask</string>
+    <string name="look_sub">Aim at what you need help with, then tap the button.</string>
+    <string name="look_hint">What do you need? (optional)</string>
+    <string name="look_go">Look and help</string>
+    <string name="look_thinking">Looking…</string>
+    <string name="look_saw">I can see: %1$s</string>
+    <string name="look_again">Ask again</string>
+    <string name="look_another">Take another photo</string>
+    <string name="look_need_nib">Turn Nib on first (Home tab), then point again.</string>
+    <string name="look_no_model">Nib needs a model to write steps. Add one in Settings, or use your laptop.</string>
+    <string name="look_failed">Nib could not get an answer. Check the model in Settings and try again.</string>
+    <string name="look_note">Nib can be wrong. Take care with heat, electricity and sharp things.</string>
+    <string name="look_note_cloud">Only words go to the cloud model, never the photo. Nib can be wrong: take care with heat, electricity and sharp things.</string>
+    <string name="home_chip_on">On</string>
+    <string name="home_chip_off">Off</string>
+    <string name="home_hi">Hi, I\'m Nib!</string>
+    <string name="home_look_sub_short">Cooking, fixing, setting up.</string>
+    <string name="home_paper_short">Check my maths</string>
+    <string name="home_paper_sub_short">Find the slip.</string>
+    <string name="home_memory_short">Memory</string>
+    <string name="home_memory_sub_short">What Nib remembers.</string>
+    <string name="home_guide_short">How Nib works</string>
+    <string name="home_guide_sub_short">A quick tour.</string>
 </resources>
