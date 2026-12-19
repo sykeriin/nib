@@ -187,6 +187,9 @@ class SettingsActivity : Activity() {
         val me = field(getString(R.string.setup_your_name), s.ownerName)
         val textThem = toggle(getString(R.string.setup_text_them), s.textThem) // off unless switched on
         val voice = toggle(getString(R.string.setup_voice), s.voice)
+        fun voiceText() = getString(R.string.settings_voice_button, s.voiceLabel.ifBlank { getString(R.string.settings_voice_default) })
+        val voicePick = outlineButton(voiceText()) {}
+        voicePick.setOnClickListener { pickVoice(this, s) { voicePick.text = voiceText() } }
         val floating = toggle(getString(R.string.setup_button), s.floatingButton)
         val online = toggle(getString(R.string.setup_online_speech), s.onlineSpeech) // off unless switched on
         val cards = field(getString(R.string.settings_cards_hint), s.cards.joinToString(", "))
@@ -231,7 +234,7 @@ class SettingsActivity : Activity() {
         setContentView(screen(column(
             titleText(getString(R.string.settings_title)),
             headText(getString(R.string.setup_who_title)), name, phone, me, textThem,
-            headText(getString(R.string.settings_help)), voice, floating, online,
+            headText(getString(R.string.settings_help)), voice, voicePick, floating, online,
             headText(getString(R.string.settings_model)), bodyText(getString(R.string.settings_model_note), grey = true),
             laptop, useCloud, cloudUrl, cloudModel, cloudKey,
             headText(getString(R.string.settings_cards)), cards,

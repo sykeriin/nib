@@ -4,6 +4,11 @@
 
     <!-- Nib's voice. Every word the person sees or hears lives in this file. -->
     <string name="say_basic_cant">Basic mode only knows button names. Turn on the laptop or cloud model in Nib\'s settings.</string>
+    <string name="say_hi">Hi! I\'m Nib. Hold the volume-down key and ask me how to do something on your phone.</string>
+    <string name="say_thanks">You\'re welcome!</string>
+    <string name="say_about">I\'m Nib. I circle the next thing to tap, check prices and maths, and warn you about scams. I never tap for you.</string>
+    <string name="say_scroll_down">It\'s probably further down. Scroll down and I\'ll look again.</string>
+    <string name="say_go_back">It\'s probably on another page. Go back or open the right section, and I\'ll look again.</string>
     <string name="say_cant_see">I can\'t see it on this screen</string>
     <string name="say_swipe_down">Swipe down from the top right of the screen</string>
     <string name="say_swipe_up">Swipe up to see all your apps</string>
@@ -143,6 +148,12 @@
     <string name="setup_your_name">Your name, as they know you</string>
     <string name="setup_text_them">Also text them when I pause something</string>
     <string name="settings_help">How Nib helps</string>
+    <string name="settings_voice_button">Voice: %1$s</string>
+    <string name="settings_voice_title">Choose a voice. Tap one to hear it.</string>
+    <string name="settings_voice_sample">Hi, I\'m Nib. I\'ll say each step out loud.</string>
+    <string name="settings_voice_use">Use this voice</string>
+    <string name="settings_voice_default">Default</string>
+    <string name="settings_voice_none">No voices found. Install a text-to-speech voice in the phone\'s settings.</string>
     <string name="setup_voice">Say each step out loud</string>
     <string name="setup_online_speech">Allow online speech recognition. Needed on phones with no offline speech pack. Your voice then goes to Google.</string>
     <string name="say_speech_error">The phone\'s speech service stopped (error %1$d). Try again, or allow online speech in Nib\'s settings.</string>

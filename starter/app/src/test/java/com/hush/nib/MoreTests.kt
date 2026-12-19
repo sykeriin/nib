@@ -3,6 +3,7 @@ package com.hush.nib
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -276,9 +277,38 @@ class PickTest {
     @Test fun zeroMeansDone() = assertTrue(parsePick("0", targets).done)
     @Test fun aMadeUpNumberDrawsNothing() = assertTrue(parsePick("7", targets).let { it.strokes.isEmpty() && !it.done })
     @Test fun noneDrawsNothing() = assertTrue(parsePick("none", targets).let { it.strokes.isEmpty() && !it.done })
+    @Test fun unrelatedPicksAreRejected() {
+        fun t(label: String) = Target(1, label, 0, 0, 1, 1)
+        assertFalse(plausible("how do i set a wallpaper", t("Keyboard")))
+        assertFalse(plausible("show me the weather in Delhi", t("Stylus & keyboard")))
+        assertTrue(plausible("how do i set a wallpaper", t("Display & brightness")))
+        assertTrue(plausible("how do i turn on dark mode", t("Settings")))
+        assertTrue(plausible("how do i change the keyboard", t("Keyboard")))
+        assertTrue(plausible("how do i take a screenshot", t("Tools")))
+        assertTrue(plausible("how do I send this photo", t("Share")))
+    }
+    @Test fun scrollAndBackAreUnderstood() {
+        assertEquals("scroll", parsePick("scroll", targets).kind)
+        assertEquals("back", parsePick("Back.", targets).kind)
+    }
+    @Test fun chatRepliesAreKeptShortAndClean() {
+        assertNotEquals("chat", parsePick("say Hi there! I can help with your phone.", targets)?.kind)
+
+        assertFalse(cleanChat("visit www.evil.test now").contains("evil"))
+        assertTrue(cleanChat("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone").split(" ").size <= 20)
+    }
+    @Test fun smallTalkIsRecognisedButTasksAreNot() {
+        assertEquals(Chat.HELLO, smallTalk("hi"))
+        assertEquals(Chat.HELLO, smallTalk("hey Nib, how are you"))
+        assertEquals(Chat.THANKS, smallTalk("thank you so much"))
+        assertEquals(Chat.ABOUT, smallTalk("what can you do"))
+        assertNull(smallTalk("hey turn on wifi"))
+        assertNull(smallTalk("how do I turn on dark mode"))
+    }
     @Test fun numberPromptAsksForANumberNotJson() {
         val p = askPrompt("q", targets, numberOnly = true)
         assertTrue(p.contains("only its number"))
+        assertTrue(p.contains("or none"))
         assertFalse(p.contains("JSON"))
     }
 }

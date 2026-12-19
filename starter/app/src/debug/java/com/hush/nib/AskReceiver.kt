@@ -18,6 +18,7 @@ class AskReceiver : BroadcastReceiver() {
         val nib = NibService.instance
         when {
             intent.getBooleanExtra("listen", false) && nib != null -> { Log.i("Nib", "AskReceiver: listening"); nib.listen() }
+            q == "!stop" -> nib?.stopAll() // debug only: end any run in progress
             q.isEmpty() -> Log.w("Nib", "AskReceiver: no question (use --es q \"...\")")
             nib == null -> Log.w("Nib", "AskReceiver: Nib's accessibility service is off")
             else -> { Log.i("Nib", "AskReceiver: asking \"$q\""); nib.onQuestion(q) }

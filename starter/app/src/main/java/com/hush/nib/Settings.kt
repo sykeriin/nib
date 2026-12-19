@@ -40,6 +40,13 @@ class Settings(context: Context) {
     var cloudKey: String
         get() = p.getString("cloudKey", "") ?: ""
         set(v) { p.edit().putString("cloudKey", v.trim()).apply() }
+    /** Which of the phone's voices says the steps. Empty means the default one. */
+    var voiceName: String
+        get() = p.getString("voiceName", "") ?: ""
+        set(v) { p.edit().putString("voiceName", v).apply() }
+    var voiceLabel: String
+        get() = p.getString("voiceLabel", "") ?: ""
+        set(v) { p.edit().putString("voiceLabel", v).apply() }
     var voice: Boolean
         get() = p.getBoolean("voice", true)
         set(v) { p.edit().putBoolean("voice", v).apply() }

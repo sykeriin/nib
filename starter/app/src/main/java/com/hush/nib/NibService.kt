@@ -85,7 +85,7 @@ class NibService : AccessibilityService() {
         cloud = CloudBrain(settings)
         bubble = Bubble(this)
         stop = StopPanel(this)
-        voice = Voice(this) { settings.voice }
+        voice = Voice(this, { settings.voice }, { settings.voiceName })
         ink = InkView(this)
         getSystemService(WindowManager::class.java).addView(
             ink,
@@ -159,7 +159,46 @@ class NibService : AccessibilityService() {
         handler.postDelayed({ if (question == null) bubble.hide() }, 4000)
     }
 
-    fun onQuestion(text: String) = if (isPriceQuestion(text)) checkPrice(text) else start(text)
+    fun onQuestion(text: String) = when {
+        smallTalk(text) != null -> chat(smallTalk(text)!!)
+        isPriceQuestion(text) -> checkPrice(text)
+        else -> start(text)
+    }
+
+    private fun chat(kind: Chat) {
+        stopAll()
+        say(getString(when (kind) { Chat.HELLO -> R.string.say_hi; Chat.THANKS -> R.string.say_thanks; Chat.ABOUT -> R.string.say_about }), null, Mood.DONE)
+        handler.postDelayed({ if (question == null) bubble.hide() }, 6000)
+    }
+
+    // The thing may be off this screen: tell them to scroll or go back, then look again when they have.
+    private var waitingMove = false
+    private var moveHints = 0
+    private val afterMove = Runnable { if (waitingMove && question != null) { waitingMove = false; nextStep() } }
+
+    private fun hintMove(kind: String) {
+        if (++moveHints > 3) { say(getString(R.string.say_cant_see), null, Mood.NOT_SURE); return endRun() }
+        waitingMove = true
+        say(getString(if (kind == "scroll") R.string.say_scroll_down else R.string.say_go_back), null, Mood.WAITING)
+    }
+
+    private fun homePackage(): String? = runCatching {
+        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+    }.getOrNull()
+
+    private fun canScrollForward(node: AccessibilityNodeInfo): Boolean {
+        if (node.isScrollable && node.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.id }) return true
+        return (0 until node.childCount).any { i -> node.getChild(i)?.let(::canScrollForward) == true }
+    }
+
+    /** What to tell them when nothing on screen fits: "scroll" if the page goes on, "back" if this isn't the home screen, else "". */
+    private fun whereElse(roots: List<AccessibilityNodeInfo>): String = when {
+        roots.any(::canScrollForward) -> "scroll"
+        roots.firstOrNull()?.packageName?.toString() != homePackage() -> "back"
+        else -> ""
+    }
+
+    private fun movedWhileWaiting() { handler.removeCallbacks(afterMove); handler.postDelayed(afterMove, 900) }
 
     fun start(text: String) {
         stopAll()
@@ -168,6 +207,7 @@ class NibService : AccessibilityService() {
         stepsLeft = 6
         tappedLabels.clear()
         runHasSecret = false
+        waitingMove = false; moveHints = 0
         nextStep()
     }
 
@@ -209,7 +249,7 @@ class NibService : AccessibilityService() {
             }
             val model = if (runHasSecret) (if (modelInstalled()) local else basic) else brain
             // Only the kind of failure is logged: the message could hold the key or page text.
-            val numberOnly = model === local || (model === cloud && isLaptopUrl(settings.cloudUrl)) // small models pick a number more reliably than they write JSON
+            val numberOnly = model !== basic // a number (or scroll / back / say ...) is more reliable than JSON from any model
             // Already tapped this run: not offered again (the prompt alone didn't stop the model going round in circles).
             // shortcut: a button that really must be tapped twice (a second "Next") is hidden too; allow repeats if a flow needs it.
             val choices = targets.filterNot { it.label in tappedLabels }
@@ -220,9 +260,23 @@ class NibService : AccessibilityService() {
             if (reply == null) { say(getString(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
             // Debug builds only: the raw reply, to tell a bad reply from a real "can't see it".
             if (debuggable) Log.d(TAG, "Model reply: $reply")
-            val plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
+            var plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
+            // First step only: a pick that doesn't relate to the request at all counts as "nothing fits".
+            val picked = plan?.strokes?.lastOrNull()?.let { s -> choices.firstOrNull { it.id == s.target } }
+            if (tappedLabels.isEmpty() && picked != null && model !== basic && !plausible(ask, picked)) {
+                if (debuggable) Log.d(TAG, "Rejected an unrelated pick: ${picked.label}")
+                plan = Plan("", emptyList())
+            }
             when {
+                plan != null && plan.kind == "chat" -> { say(plan.say, null, Mood.DONE); endRun() }
+                plan != null && (plan.kind == "scroll" || plan.kind == "back") -> { ink.clear(); hintMove(plan.kind) }
                 plan == null || (plan.strokes.isEmpty() && !plan.done) || (plan.done && tappedLabels.isEmpty()) -> { // "finished" before any tap is a wrong answer // S5: say so, draw nothing.
+                    ink.clear()
+                    // Home screen: "swipe up" / "swipe down from the top right", then look again (cantSee).
+                    // Elsewhere: if the page goes on, say scroll; if this is some other page, say go back.
+                    val onHome = root?.packageName?.toString() == homePackage()
+                    val move = if (model === basic || onHome) "" else whereElse(roots)
+                    if (move.isNotEmpty()) return@launch hintMove(move)
                     cantSee(ask, root, basicModel = model === basic)
                 }
                 plan.done -> finishRun()
@@ -284,9 +338,6 @@ class NibService : AccessibilityService() {
         endRun()
     }
 
-    private fun homePackage(): String? =
-        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-
     // Samsung's home screen opens the app list and turns pages without a new-window event (only "content changed"),
     // which left the circle on the old spot. If most of what's on screen changed, look again.
     // shortcut: home screen only; other apps that change in place without a window event still rely on taps and scrolls.
@@ -333,6 +384,7 @@ class NibService : AccessibilityService() {
     /** Stop at any time. Clears all ink. */
     fun stopAll() {
         ListenActivity.open?.stop()
+        waitingMove = false; handler.removeCallbacks(afterMove)
         thinkingJob?.cancel()
         handler.removeCallbacks(nudge)
         question = null
@@ -365,7 +417,7 @@ class NibService : AccessibilityService() {
                 onScreenChanged(event)
             }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> watchPage()
-            AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (waitingFor != null) {
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (waitingMove) movedWhileWaiting() else if (waitingFor != null) {
                 // Ink must never point at the wrong thing, so clear it and redraw when the scrolling stops.
                 ink.clear()
                 handler.removeCallbacks(redraw)
@@ -395,6 +447,10 @@ class NibService : AccessibilityService() {
 
     /** Some apps don't report taps. A new window while we wait means the step happened. */
     private fun onScreenChanged(event: AccessibilityEvent) {
+        if (waitingMove) {
+            if (event.packageName != packageName && event.packageName != "com.android.systemui") movedWhileWaiting()
+            return
+        }
         val goal = waitingFor ?: return
         if (!ink.isShowing) return
         // Nib's own bubble and ink, and the status bar, opening is not the person moving on.
@@ -431,8 +487,11 @@ class NibService : AccessibilityService() {
      */
     private fun screenRoots(): List<AccessibilityNodeInfo> {
         val active = rootInActiveWindow ?: return emptyList()
+        // Two-pane screens can be two apps (Settings' menu beside a stylus page). Only the same app, or the system Settings app when
+        // the model runs on this phone or your own laptop, is read. With an internet cloud model, same app only.
+        val sameAppOnly = settings.useCloud && !isLaptopUrl(settings.cloudUrl)
         val others = windows.orEmpty().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
-            .mapNotNull { it.root }.filter { it.windowId != active.windowId && it.packageName == active.packageName && it.packageName != packageName }
+            .mapNotNull { it.root }.filter { it.windowId != active.windowId && it.packageName != packageName && (it.packageName == active.packageName || (!sameAppOnly && it.packageName == "com.android.settings")) }
         return listOf(active) + others
     }
 
