@@ -80,8 +80,9 @@ class ListenActivity : Activity() {
     private fun hand(text: String) {
         if (handed) return
         handed = true
-        NibService.instance?.onQuestion(text)
         finish()
+        // Wait for this see-through screen to go, or Nib would read it instead of the app underneath.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ NibService.instance?.onQuestion(text) }, 400)
     }
 
     private fun fail(code: Int = 0) {

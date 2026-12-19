@@ -197,6 +197,11 @@ class NibService : AccessibilityService() {
                 if (debuggable) Log.d(TAG, "Quick pick: ${t.label}")
                 return@launch present(Plan(cleanSay("", t.label), listOf(Stroke(Ink.CIRCLE, t.id))), targets)
             }
+            if (choices0(targets, tappedLabels).isEmpty()) { // nothing to choose from: don't ask a model to invent something
+                thinkingJob?.cancel(); ink.clear()
+                say(getString(R.string.say_cant_see), null, Mood.NOT_SURE)
+                return@launch endRun()
+            }
             val model = if (runHasSecret) (if (modelInstalled()) local else basic) else brain
             // Only the kind of failure is logged: the message could hold the key or page text.
             val numberOnly = model === local
@@ -222,6 +227,8 @@ class NibService : AccessibilityService() {
             }
         }
     }
+
+    private fun choices0(targets: List<Target>, tapped: List<String>) = targets.filterNot { it.label in tapped }
 
     /** Draws now, or gives the hint first, depending on how much Nib has already taught this person. */
     private fun present(plan: Plan, targets: List<Target>) {
