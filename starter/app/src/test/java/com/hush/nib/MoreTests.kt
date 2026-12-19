@@ -220,6 +220,12 @@ class QuickPickTest {
     @Test fun androidsNonBreakingHyphenMatches() =
         assertEquals(1, quickPick("turn on wifi", listOf(Target(1, "Network & internet", 0, 0, 1, 1, "Mobile, Wi\u2011Fi, hotspot")))?.id)
     @Test fun spelledWiFiAlsoMatches() = assertEquals(2, quickPick("turn on Wi-Fi", settings)?.id)
+    @Test fun doneRules() {
+        assertTrue(finishesTask("Can you open Play Store", Target(1, "Play Store", 0, 0, 1, 1)))
+        assertFalse(finishesTask("Can you open Play Store", Target(1, "IGoogle, Folder", 0, 0, 1, 1)))
+        assertTrue(finishesTask("Help me enable dark mode", Target(1, "Dark mode", 0, 0, 1, 1), inShade = true))
+        assertFalse(finishesTask("Help me enable dark mode", Target(1, "Dark mode", 0, 0, 1, 1))) // a menu row, not a switch
+    }
     @Test fun aHomeFolderIsAFineFirstStep() =
         assertTrue(plausible("Can you tell me where the Play Store is", Target(2, "IGoogle, Folder, 1 notification", 0, 0, 1, 1)))
     @Test fun newHomePageCountsAsChanged() {

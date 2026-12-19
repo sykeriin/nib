@@ -104,8 +104,14 @@ private val hyphens = Regex("[\\-\\u00ad\\u2010-\\u2015]")
 private fun wordsOf(text: String) = text.lowercase().replace(hyphens, "").split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
 
 /** Flipping a switch the question names ("turn on wifi" -> "Use Wi-Fi") is the last step: no model needed to say so. */
-fun finishesTask(question: String, tapped: Target): Boolean =
-    tapped.toggle && wordsOf(tapped.label).any { it in questionWords(question.replace(hyphens, "")) }
+fun finishesTask(question: String, tapped: Target, inShade: Boolean = false): Boolean {
+    val said = questionWords(question.replace(hyphens, ""))
+    val name = wordsOf(tapped.label)
+    // A switch, or a Quick panel tile ("Dark mode"), named in the request: flipping it is the task.
+    if ((tapped.toggle || inShade) && name.any { it in said }) return true
+    // "Open Play Store": tapping the app itself is the end.
+    return "open" in question.lowercase().split(Regex("[^a-z]+")) && name.isNotEmpty() && name.all { it in said }
+}
 
 /**
  * Checks the screen before asking the model (as opensky does): if exactly one thing clearly matches the

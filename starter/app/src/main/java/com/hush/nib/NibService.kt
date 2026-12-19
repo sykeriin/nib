@@ -59,6 +59,7 @@ class NibService : AccessibilityService() {
     private var stepToken = 0 // a reply only counts for the step that asked for it
     private var skill = Skill.OTHER
     private var waitingFor: Target? = null
+    private var inShade = false // the last look was the top panel (System UI): taps there are steps, not stray touches
     private var swipedUp = false // already said "swipe up" this run: in the app list, don't say it again
     private var waitingForSwipe = false // told them to swipe on the home screen: look again once they have
     private var lastLabels: Set<String> = emptySet() // what the last look saw, to notice a new home page or the app list
@@ -232,6 +233,7 @@ class NibService : AccessibilityService() {
             val root = roots.firstOrNull()
             val all = readScreen(roots)
             lastLabels = all.map { it.label }.toSet()
+            inShade = root?.packageName?.toString() == "com.android.systemui"
             val targets = rankTargets(all, ask)
             if (debuggable) Log.d(TAG, "Asked: \"$ask\" | ${all.size} buttons seen, offered ${targets.size}: ${targets.take(12).joinToString(" / ") { it.label }}")
             // A screen that mentions a code or PIN stays on the phone, even with the cloud model on.
@@ -240,7 +242,8 @@ class NibService : AccessibilityService() {
                 mentionsSecret((roots.flatMap { r -> readText(r).map { it.text } } + roots.flatMap { hints(it) } + all.map { it.label } + ask).joinToString("\n"))
             // After the secret check, so a later cloud step still knows this run saw one.
             // One clear match on screen: circle it now, no model needed.
-            quickPick(ask, targets, tappedLabels)?.let { t ->
+            // Not in the top panel: notification text ("Laptop display washed out") matched "dark mode" by accident.
+            (if (inShade) null else quickPick(ask, targets, tappedLabels))?.let { t ->
                 thinkingJob?.cancel()
                 if (debuggable) Log.d(TAG, "Quick pick: ${t.label}")
                 return@launch present(Plan(cleanSay("", t.label), listOf(Stroke(Ink.CIRCLE, t.id))), targets)
@@ -276,7 +279,7 @@ class NibService : AccessibilityService() {
                     ink.clear()
                     // Home screen: "swipe up" / "swipe down from the top right", then look again (cantSee).
                     // Elsewhere: if the page goes on, say scroll; if this is some other page, say go back.
-                    val onHome = root?.packageName?.toString() == homePackage()
+                    val onHome = root?.packageName?.toString() == homePackage() || inShade
                     val move = if (model === basic || onHome) "" else whereElse(roots)
                     if (move.isNotEmpty()) return@launch hintMove(move)
                     cantSee(ask, root, basicModel = model === basic)
@@ -295,14 +298,15 @@ class NibService : AccessibilityService() {
         if (debuggable) Log.d(TAG, "Target: ${(goal.left + goal.right) / 2},${(goal.top + goal.bottom) / 2}") // for tools/emu/follow.ps1
         waitingFor = goal
         currentPlan = plan
-        val help = helpFor(memory.guidedGoes(skill.key))
+        // Fading help is for a task they've done before. "Other" lumps every new question together, so it always draws at once.
+        val help = if (skill == Skill.OTHER) Help.DRAW else helpFor(memory.guidedGoes(skill.key))
         val draw = { ink.show(plan, targets); say(plan.say, goal, Mood.WAITING) ; Unit }
         when (help) {
             Help.DRAW -> draw()
             Help.HINT_THEN_DRAW -> {
                 // goal only places the bubble clear of it (a bubble at the bottom swallowed taps on low items).
                 say(plan.say, goal, Mood.WAITING)
-                handler.postDelayed({ if (waitingFor == goal && !ink.isShowing) draw() }, 5000)
+                handler.postDelayed({ if (waitingFor == goal && !ink.isShowing) draw() }, 1500) // 5 s felt like Nib was stuck
             }
             Help.WORDS_ONLY -> {
                 voice.say(plan.say)
@@ -325,6 +329,12 @@ class NibService : AccessibilityService() {
         thinkingJob?.cancel(); ink.clear()
         val home = homePackage()
         if (debuggable) Log.d(TAG, "Can't see: home=$home screen=${root?.packageName}") // for tools/emu scripts
+        if (inShade && wantsQuickPanel(ask)) { // the notifications half: the Quick panel opens from the right
+            say(getString(R.string.say_swipe_down), null, Mood.WAITING)
+            waitingForSwipe = true
+            handler.removeCallbacks(swipeTimeout); handler.postDelayed(swipeTimeout, 30_000)
+            return
+        }
         if (home != null && root?.packageName?.toString() == home && swipedUp) {
             // Already sent to the app list and it isn't here: point at the list's search box. No search box means
             // they're inside a folder: say go back (the app list then shows its search box).
@@ -357,7 +367,17 @@ class NibService : AccessibilityService() {
     // shortcut: home screen only; other apps that change in place without a window event still rely on taps and scrolls.
     private val homeChanged = Runnable {
         if (question == null || (waitingFor == null && !waitingForSwipe)) return@Runnable
-        if (!pageChanged(lastLabels, readScreen().map { it.label }.toSet())) return@Runnable
+        val roots = screenRoots()
+        val now = roots.firstOrNull()?.packageName?.toString()
+        val goal = waitingFor
+        // Samsung's app search doesn't report the tap: leaving the home screen for an app means they opened the circled one.
+        if (goal != null && now != null && now != homePackage() && now != packageName && now != "com.android.systemui") {
+            tappedLabels += goal.label
+            ink.clear(); waitingFor = null
+            handler.postDelayed({ stepDone(goal) }, 700)
+            return@Runnable
+        }
+        if (!pageChanged(lastLabels, readScreen(roots).map { it.label }.toSet())) return@Runnable
         if (debuggable) Log.d(TAG, "Home screen changed: looking again")
         if (waitingForSwipe) afterSwipe.run() else { ink.clear(); waitingFor = null; nextStep(replan = true) }
     }
@@ -444,7 +464,7 @@ class NibService : AccessibilityService() {
     private fun onTap(event: AccessibilityEvent) {
         val goal = waitingFor ?: return
         // Taps on Nib's own bubble ("Show me", the X) or the status bar are not a try at the step.
-        if (event.packageName == packageName || event.packageName == "com.android.systemui") return
+        if (event.packageName == packageName || (event.packageName == "com.android.systemui" && !inShade)) return
         val tapped = Rect().also { event.source?.getBoundsInScreen(it) ?: return }
         ink.clear()
         if (tapped.contains((goal.left + goal.right) / 2, (goal.top + goal.bottom) / 2)) {
@@ -469,7 +489,7 @@ class NibService : AccessibilityService() {
         if (!ink.isShowing) return
         // Nib's own bubble and ink, and the status bar, opening is not the person moving on.
         if (debuggable) Log.d(TAG, "Window changed while waiting: ${event.packageName}/${event.className}")
-        if (event.packageName == packageName || event.packageName == "com.android.systemui") return
+        if (event.packageName == packageName || (event.packageName == "com.android.systemui" && !inShade)) return
         tappedLabels += goal.label
         ink.clear(); waitingFor = null
         handler.postDelayed({ stepDone(goal) }, 700)
@@ -477,7 +497,7 @@ class NibService : AccessibilityService() {
 
     private fun stepDone(goal: Target) {
         val ask = question ?: return
-        if (finishesTask(ask, goal)) finishRun() else nextStep()
+        if (finishesTask(ask, goal, inShade)) finishRun() else nextStep()
     }
 
     private val redraw = Runnable {

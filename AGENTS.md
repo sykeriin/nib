@@ -35,6 +35,16 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-19 (5) — Siddharth (with Claude Code)
+
+**From two hand tests on the S24 FE ("open Play Store", "enable dark mode"), all re-checked on the phone with `-Device d`.**
+- **Done means done** (`Plan.finishesTask`): tapping the app they asked to open ("open Play Store" → Play Store) finishes the run, and so does tapping a Quick panel tile named in the request ("Dark mode"). Before, Nib kept looking inside Play Store and said "none" three times. Tests added.
+- **Samsung's app search doesn't report the tap**, so while waiting on the home screen, leaving it for an app counts as tapping what Nib circled (`homeChanged`).
+- **Top panel:** taps there were always ignored (the status-bar rule), so Nib never noticed a Quick panel tap. When the last look was the panel (`inShade`), they count. No quick pick there: notification text ("Laptop display washed out") matched "dark mode" through "display" and opened the Claude app. Swiping down in the middle (notifications only) now gets "Swipe down from the top right of the screen" again.
+- **The circle waited 5 s:** after two finished runs of a skill, fading help shows words first and draws later, and every unnamed question counts as skill `OTHER`, so after any two runs every circle waited 5 s. `OTHER` now always draws at once; named skills wait 1.5 s instead of 5. Phone: the circle is drawn within 1 s.
+- **Haiku is not deterministic:** in one of three Play Store runs it picked a wrong app inside the folder (the plausibility check only covers the first step).
+- **Not checked by tapping:** the dark-mode tile finish (it would switch the phone's dark mode).
+
 ### 2026-12-19 (4) — Siddharth (with Claude Code)
 
 **Cloud mode with Claude Haiku 5.5, and fixes found on the real phone.** Tested with typed questions on the S24 FE (scripts now take `-Device d`), because the emulator can't reproduce One UI's home screen, Samsung's speech recognizer or One UI Settings. If a change touches those, an emulator pass means little: run `tools/emu/ask.ps1` / `follow.ps1 -Device d` on a phone.
