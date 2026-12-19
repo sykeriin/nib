@@ -361,13 +361,13 @@ class NibService : AccessibilityService() {
     // ---- Reading the screen ----
     /** Everything tappable on screen, with a name. The model picks from this list and never guesses a position. */
     /**
-     * The active window, plus the app's other windows. Some tablets split one app in two (a menu on the
-     * left, a page on the right) and only one half is "active". Nib's own windows are left out.
+     * The active window, plus other windows of the SAME app. Some tablets split one app in two (a menu on the
+     * left, a page on the right) and only one half is "active". Other apps' windows (split screen) and Nib's own are left out.
      */
     private fun screenRoots(): List<AccessibilityNodeInfo> {
         val active = rootInActiveWindow ?: return emptyList()
         val others = windows.orEmpty().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
-            .mapNotNull { it.root }.filter { it.windowId != active.windowId && it.packageName != packageName }
+            .mapNotNull { it.root }.filter { it.windowId != active.windowId && it.packageName == active.packageName && it.packageName != packageName }
         return listOf(active) + others
     }
 
