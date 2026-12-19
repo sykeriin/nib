@@ -182,14 +182,15 @@ class NibService : AccessibilityService() {
         val step = ++stepToken
         scope.launch {
             // One look at the screen, used for both the list and the privacy check.
-            val root = rootInActiveWindow
-            val all = readScreen(root)
+            val roots = screenRoots()
+            val root = roots.firstOrNull()
+            val all = readScreen(roots)
             val targets = rankTargets(all, ask)
             if (debuggable) Log.d(TAG, "Asked: \"$ask\" | ${all.size} buttons seen, offered ${targets.size}: ${targets.take(12).joinToString(" / ") { it.label }}")
             // A screen that mentions a code or PIN stays on the phone, even with the cloud model on.
             // A screen that can't be read counts as secret.
             runHasSecret = runHasSecret || root == null ||
-                mentionsSecret((readText(root).map { it.text } + hints(root) + all.map { it.label } + ask).joinToString("\n"))
+                mentionsSecret((roots.flatMap { r -> readText(r).map { it.text } } + roots.flatMap { hints(it) } + all.map { it.label } + ask).joinToString("\n"))
             // After the secret check, so a later cloud step still knows this run saw one.
             // One clear match on screen: circle it now, no model needed.
             quickPick(ask, targets, tappedLabels)?.let { t ->
@@ -204,7 +205,7 @@ class NibService : AccessibilityService() {
             }
             val model = if (runHasSecret) (if (modelInstalled()) local else basic) else brain
             // Only the kind of failure is logged: the message could hold the key or page text.
-            val numberOnly = model === local
+            val numberOnly = model === local || (model === cloud && isLaptopUrl(settings.cloudUrl)) // small models pick a number more reliably than they write JSON
             // Already tapped this run: not offered again (the prompt alone didn't stop the model going round in circles).
             // shortcut: a button that really must be tapped twice (a second "Next") is hidden too; allow repeats if a flow needs it.
             val choices = targets.filterNot { it.label in tappedLabels }
@@ -217,7 +218,7 @@ class NibService : AccessibilityService() {
             if (debuggable) Log.d(TAG, "Model reply: $reply")
             val plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
             when {
-                plan == null || (plan.strokes.isEmpty() && !plan.done) -> { // S5: say so, draw nothing.
+                plan == null || (plan.strokes.isEmpty() && !plan.done) || (plan.done && tappedLabels.isEmpty()) -> { // "finished" before any tap is a wrong answer // S5: say so, draw nothing.
                     ink.clear()
                     say(getString(if (model === basic) R.string.say_basic_cant else R.string.say_cant_see), null, Mood.NOT_SURE)
                     endRun()
@@ -359,7 +360,18 @@ class NibService : AccessibilityService() {
 
     // ---- Reading the screen ----
     /** Everything tappable on screen, with a name. The model picks from this list and never guesses a position. */
-    private fun readScreen(root: AccessibilityNodeInfo? = rootInActiveWindow): List<Target> {
+    /**
+     * The active window, plus the app's other windows. Some tablets split one app in two (a menu on the
+     * left, a page on the right) and only one half is "active". Nib's own windows are left out.
+     */
+    private fun screenRoots(): List<AccessibilityNodeInfo> {
+        val active = rootInActiveWindow ?: return emptyList()
+        val others = windows.orEmpty().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+            .mapNotNull { it.root }.filter { it.windowId != active.windowId && it.packageName != packageName }
+        return listOf(active) + others
+    }
+
+    private fun readScreen(roots: List<AccessibilityNodeInfo> = screenRoots()): List<Target> {
         val found = mutableListOf<Target>()
         // What someone has typed in a box is never read: a box is named by its hint.
         fun name(node: AccessibilityNodeInfo): String? {
@@ -391,7 +403,7 @@ class NibService : AccessibilityService() {
             }
             for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
         }
-        root?.let(::walk)
+        roots.forEach(::walk)
         return found
     }
 

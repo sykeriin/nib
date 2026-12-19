@@ -89,6 +89,9 @@ class LocalBrain(private val context: Context) : Brain {
 
 /** An https address only: the question and the key are never sent in the clear. */
 /** https anywhere, or plain http only to this phone itself (a laptop reached over the USB cable). */
+/** True when the "cloud" address is this phone itself, i.e. a laptop reached over the USB cable. */
+fun isLaptopUrl(url: String): Boolean = runCatching { java.net.URI(url.trim()).host?.lowercase() in setOf("localhost", "127.0.0.1") }.getOrDefault(false)
+
 fun isSafeCloudUrl(url: String): Boolean = runCatching {
     val u = java.net.URI(url.trim())
     val host = u.host?.lowercase()
@@ -150,6 +153,14 @@ internal val synonyms = mapOf(
     "save" to setOf("save", "download"), "delete" to setOf("delete", "remove", "trash", "bin"),
     // Where phone settings live: Wi-Fi sits under "Internet" / "Network & internet".
     "wifi" to setOf("wifi", "internet", "wireless", "wlan"),
+    // Other things people ask for, and the Settings page they live on.
+    "dark" to setOf("dark", "display", "theme", "appearance", "brightness"), "theme" to setOf("theme", "display", "appearance", "wallpaper"),
+    "text" to setOf("text", "font", "display"), "bigger" to setOf("bigger", "display", "font"), "larger" to setOf("larger", "display", "font"),
+    "brightness" to setOf("brightness", "display"), "font" to setOf("font", "text", "display"),
+    "wallpaper" to setOf("wallpaper", "display", "personalisation", "personalization"),
+    "volume" to setOf("volume", "sound"), "ringtone" to setOf("ringtone", "sound"),
+    "language" to setOf("language", "languages", "region"), "storage" to setOf("storage", "memory"),
+    "fingerprint" to setOf("fingerprint", "password", "security", "lock"), "password" to setOf("password", "security", "lock"),
 )
 
 /** The words of the question, with the little ones dropped. */

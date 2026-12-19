@@ -219,6 +219,11 @@ class QuickPickTest {
     @Test fun spelledWiFiAlsoMatches() = assertEquals(2, quickPick("turn on Wi-Fi", settings)?.id)
     @Test fun aLongWordInsideADetailMatches() =
         assertEquals(1, quickPick("turn on wifi", listOf(Target(1, "Internet", 0, 0, 1, 1, "AndroidWifi"), Target(2, "SIMs", 0, 0, 1, 1)))?.id)
+    @Test fun darkModeFindsDisplay() = assertEquals(2, quickPick("how do i turn on dark mode", listOf(
+        Target(1, "AI Mode", 0, 0, 1, 1), Target(2, "Display & brightness", 0, 0, 1, 1), Target(3, "Sound", 0, 0, 1, 1), Target(4, "Wi-Fi", 0, 0, 1, 1)))?.id)
+    @Test fun laptopUrlIsRecognised() { assertTrue(isLaptopUrl(LAPTOP_URL)); assertFalse(isLaptopUrl("https://example.test/v1")) }
+    @Test fun aSharedGenericWordDoesNotPick() =
+        assertNull(quickPick("how do I turn on dark mode", listOf(Target(1, "AI Mode", 0, 0, 1, 1), Target(2, "Settings", 0, 0, 1, 1))))
     @Test fun noMatchLeavesItToTheModel() = assertNull(quickPick("how do I order a pizza", settings))
     @Test fun aTieLeavesItToTheModel() =
         assertNull(quickPick("send this photo", listOf(Target(1, "Share", 0, 0, 1, 1), Target(2, "Share", 0, 0, 1, 1))))
