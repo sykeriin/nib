@@ -35,6 +35,29 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-19 (4) — Siddharth (with Claude Code)
+
+**Cloud mode with Claude Haiku 5.5, and fixes found on the real phone.** Tested with typed questions on the S24 FE (scripts now take `-Device d`), because the emulator can't reproduce One UI's home screen, Samsung's speech recognizer or One UI Settings. If a change touches those, an emulator pass means little: run `tools/emu/ask.ps1` / `follow.ps1 -Device d` on a phone.
+- **Cloud replies came back empty** (`Brain.kt`). Models that think first (Haiku 5.5) count thinking against `max_tokens`, so 120 ran out before the answer; content was JSON null, read as the text "null". Now 600, and a null answer counts as a failure. Test added.
+- **The hint bubble covered low targets** (`NibService.present`): in the words-first mode the bubble sat at the bottom and swallowed taps on items there. It now always gets the target, so it moves clear of it.
+- **Filler words picked buttons** (`Plan.quickPick`): "my phone" opened the Phone app, "navigate my settings" tapped "Navigate up". "phone", "navigate", "device", "app" are now generic words. Test added.
+- **Home screen: "can't see it" now says how to get there and carries on by itself.** If the answer isn't on the current home page, Nib says "Swipe up to see all your apps" (bubble placed near the top so it doesn't eat the swipe) or, for brightness / dark mode / wifi / flashlight and the like, "Swipe down from the top right of the screen" (One UI opens the Quick panel from the right; the middle only shows notifications). When the person swipes, Nib looks again without being asked. Each look uses one of the run's steps; it gives up after 30 s with no swipe.
+- **Samsung's home screen changes in place**: the app list and page turns send only "content changed", so the circle stayed on the old spot over the wrong app. On the home screen Nib now looks again when most of the visible labels changed (`pageChanged`, tested).
+- **Listening:** after a second hold, Samsung's recognizer answered "busy" (error 8) eight times in 2 s. A busy reply now waits 1 s before retrying. Not yet confirmed by voice.
+- **Phone results:** "where is the Play Store" → page-2 dot, then after opening the app list, the Google folder. "Where is my brightness setting" → swipe-down hint → Quick panel → Settings (the brightness slider isn't offered as a target yet).
+
+
+**Found the likely cause of "Nib crashes a lot": Android was killing it for memory. Fixed on the emulator only, not yet on the phone (see below).** `Brain.kt`
+- **What happened:** on the S24 FE, `adb shell dumpsys activity exit-info com.hush.nib` showed `reason=LOW_MEMORY` 16 s after a model answer. That's no Java crash, so `last-crash.txt` and the crash buffer stay empty. Check exit-info whenever Nib "just disappears".
+- **Why:** `"use_mmap" to false` made llama.cpp copy the whole 1.9 GB model into Nib's own memory. On the phone Nib held about 2.5 GB, mostly pushed out to swap, with only 1.6 GB free out of 7.4 GB, so Android killed it first.
+- **Fix:** `use_mmap` is now `true`, so the weights stay backed by the file and Android can drop and reload them without killing Nib.
+- **Emulator:** Nib's native heap went from 2,266 MB to 361 MB, and the model now shows as 1.86 GB of clean file-backed memory. The wifi flow still finishes, the model still answers, there were no crashes, and 89 tests pass. The model now takes about 12 s to load instead of 4 s.
+- **Phone: not fixed.** The S24 FE's chip has int8 matrix instructions, so llama.cpp repacks Q4_K_M weights into its own memory as it loads, and mmap can't share them. Nib still held about 2.2 GB there. The x86 emulator never repacks, so only a real phone shows this. Options: an IQ4_XS model file (not repacked), or cloud mode (no local model loaded).
+
+**The phone found two more things:**
+- **Volume-down works on the S24 FE.** Nib receives the hold (`Key 25`) and opens listening.
+- **One UI calls the wifi menu "Connections"** with no text under it, so the screen check missed it and the model answered instead: correct, in 5 s. "connections" now counts as a wifi word, and there's a test for it.
+
 ### 2026-12-19 (3) — Durva (with Claude Code)
 
 **Website: our names in the footer.** `website/index.html`, `website/style.css`: "Made by Durva Sharma and Siddharth Kumar" now sits above the fine print at the end of the page. Checked in the browser at desktop width: one line, no overflow, no console errors. Also pushed to the separate `sykeriin/nib-website` repo.

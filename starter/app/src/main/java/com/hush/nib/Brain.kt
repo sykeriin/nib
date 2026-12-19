@@ -69,7 +69,8 @@ class LocalBrain(private val context: Context) : Brain {
         val started = llama.startEngine(
             mapOf(
                 "model" to Uri.fromFile(model).toString(), "model_fd" to fd,
-                "use_mmap" to false, "use_mlock" to false, "embedding" to false, "vocab_only" to false,
+                // mmap: the weights stay backed by the file, so Android can page them out instead of killing Nib (it did, at 2.5 GB).
+                "use_mmap" to true, "use_mlock" to false, "embedding" to false, "vocab_only" to false,
                 "n_ctx" to 4096, "n_batch" to 512, "n_threads" to 0, "n_gpu_layers" to 0,
                 "lora" to "", "lora_scaled" to 1.0, "rope_freq_base" to 0.0, "rope_freq_scale" to 0.0,
             ),
@@ -106,14 +107,19 @@ const val LAPTOP_URL = "http://localhost:11434/v1/chat/completions"
 const val LAPTOP_MODEL = "smollm3"
 
 fun cloudRequest(model: String, prompt: String): String = JSONObject()
-    .put("model", model).put("temperature", 0).put("max_tokens", 120)
+    // 600, not 120: models that think first (Claude Haiku 5.5) count thinking here, and ran out before answering.
+    .put("model", model).put("temperature", 0).put("max_tokens", 600)
     .put("messages", JSONArray()
         .put(JSONObject().put("role", "system").put("content", "$SYSTEM /no_think"))
         .put(JSONObject().put("role", "user").put("content", prompt)))
     .toString()
 
-fun cloudReply(body: String): String =
-    stripThinking(JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"))
+fun cloudReply(body: String): String {
+    val message = JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+    // getString turns a JSON null into the text "null"; an empty answer is a failure, not a reply.
+    check(!message.isNull("content")) { "Cloud model sent no answer" }
+    return stripThinking(message.getString("content"))
+}
 
 /** A key is printable ASCII with no spaces, or empty. */
 fun isValidKey(key: String): Boolean = key.all { it.code in 33..126 }
@@ -152,7 +158,7 @@ internal val synonyms = mapOf(
     "back" to setOf("back", "return"), "search" to setOf("search", "find"), "settings" to setOf("settings", "setting", "gear"),
     "save" to setOf("save", "download"), "delete" to setOf("delete", "remove", "trash", "bin"),
     // Where phone settings live: Wi-Fi sits under "Internet" / "Network & internet".
-    "wifi" to setOf("wifi", "internet", "wireless", "wlan"),
+    "wifi" to setOf("wifi", "internet", "wireless", "wlan", "connections"), // "Connections" on Samsung
     // Other things people ask for, and the Settings page they live on.
     "dark" to setOf("dark", "display", "theme", "appearance", "brightness"), "theme" to setOf("theme", "display", "appearance", "wallpaper"),
     "text" to setOf("text", "font", "display"), "bigger" to setOf("bigger", "display", "font"), "larger" to setOf("larger", "display", "font"),

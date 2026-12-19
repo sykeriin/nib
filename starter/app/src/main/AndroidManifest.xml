@@ -12,6 +12,8 @@
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <!-- To tell the home screen apart (Nib then says "swipe up" instead of "can't see it"). -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
     </queries>
 
     <application

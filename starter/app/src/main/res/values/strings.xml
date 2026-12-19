@@ -5,6 +5,8 @@
     <!-- Nib's voice. Every word the person sees or hears lives in this file. -->
     <string name="say_basic_cant">Basic mode only knows button names. Turn on the laptop or cloud model in Nib\'s settings.</string>
     <string name="say_cant_see">I can\'t see it on this screen</string>
+    <string name="say_swipe_down">Swipe down from the top right of the screen</string>
+    <string name="say_swipe_up">Swipe up to see all your apps</string>
     <string name="say_try_scroll">Try scrolling, then ask me again.</string>
     <string name="say_done">You did it!</string>
     <string name="say_found_yourself">You found it yourself.</string>

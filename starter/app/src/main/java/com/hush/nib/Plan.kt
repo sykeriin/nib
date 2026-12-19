@@ -71,11 +71,21 @@ fun finishesTask(question: String, tapped: Target): Boolean =
  * "wifi") 2, doubled for the action word; a word in the text under a name 1. A tie or no match returns null,
  * and the model decides.
  */
+/** Things that sit in the panel you pull down from the top of the screen (brightness, dark mode, wifi...). */
+fun wantsQuickPanel(question: String): Boolean = questionWords(question).any { it in setOf(
+    "brightness", "bright", "brighter", "dim", "dimmer", "dark", "light", "wifi", "bluetooth", "flashlight", "torch",
+    "airplane", "aeroplane", "flight", "rotate", "rotation", "hotspot", "location", "mute", "silent", "vibrate") }
+
+/** Most of what's on screen is new (another home page, the app list): what Nib pointed at may be gone. */
+fun pageChanged(before: Set<String>, now: Set<String>): Boolean =
+    now.isNotEmpty() && (before intersect now).size * 2 < maxOf(before.size, now.size)
+
 fun quickPick(question: String, targets: List<Target>, done: List<String> = emptyList()): Target? {
     val q = question.replace(hyphens, "")
     val said = questionWords(q)
     // Words that name almost any item ("mode" in "dark mode" matches "AI Mode") don't decide anything alone.
-    val generic = setOf("mode", "setting", "settings", "option", "options", "screen", "feature", "menu")
+    // "my phone" opened the Phone app and "navigate my settings" tapped "Navigate up" on a real phone.
+    val generic = setOf("mode", "setting", "settings", "option", "options", "screen", "feature", "menu", "phone", "navigate", "device", "app")
     val all = wantedWords(q)
     val wanted = all.filterNot { it in generic }.toSet().ifEmpty { all }
     if (wanted.isEmpty()) return null

@@ -16,15 +16,37 @@ class ListenActivity : Activity() {
     private var handed = false
     private var lastPartial = ""
     private var restarts = 0
-    private val startedAt = android.os.SystemClock.elapsedRealtime()
+    private var restarting = false // our own cancel() makes the recognizer report ERROR_CLIENT: not a real failure
+    private var startedAt = android.os.SystemClock.elapsedRealtime()
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var intent: Intent
+    private val debuggable by lazy { applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 }
+    // The recognizer sometimes never calls back at all (seen on the S24 FE): this screen must close anyway,
+    // or it stays on top, invisible, and every later hold is handed to it and ignored.
+    private val giveUp = Runnable {
+        log("gave up waiting")
+        if (lastPartial.isNotBlank()) hand(lastPartial) else fail(SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        open = this
         // The microphone is asked for the first time someone holds the key, not before.
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen()
         else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
+    }
+
+    // Another hold while this screen is still open: start listening again from scratch.
+    override fun onNewIntent(newIntent: Intent) {
+        super.onNewIntent(newIntent)
+        if (handed) return
+        val r = recognizer ?: return // still asking for the microphone
+        log("held again: restarting")
+        handler.removeCallbacksAndMessages(null)
+        restarts = 0; lastPartial = ""; startedAt = android.os.SystemClock.elapsedRealtime()
+        // Same recognizer, as the quiet-restart path does: destroying and recreating it at once loses the service (error 11).
+        handler.postDelayed({ if (!handed) { restarting = true; r.cancel(); r.startListening(intent) } }, 250)
+        handler.postDelayed(giveUp, LISTEN_FOR_MS + 1000)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -41,6 +63,8 @@ class ListenActivity : Activity() {
                 if (text.isNullOrBlank()) onError(SpeechRecognizer.ERROR_NO_MATCH) else hand(text)
             }
             override fun onError(error: Int) {
+                log("error $error")
+                if (restarting && error == SpeechRecognizer.ERROR_CLIENT) { restarting = false; return }
                 // The system gives up after a few quiet seconds. Keep listening until our own limit,
                 // and use what was heard so far if the phone cut off mid-sentence.
                 if (lastPartial.isNotBlank()) return hand(lastPartial)
@@ -49,10 +73,12 @@ class ListenActivity : Activity() {
                 val left = LISTEN_FOR_MS - (android.os.SystemClock.elapsedRealtime() - startedAt)
                 if (quiet && left > 1500 && restarts < 8 && !handed) {
                     restarts++
-                    handler.postDelayed({ if (!handed) recognizer?.apply { cancel(); startListening(intent) } }, 250)
+                    // Samsung's recognizer stays busy for a while after cancel(): retrying every 250 ms just got "busy" eight times.
+                    val wait = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1000L else 250L
+                    handler.postDelayed({ if (!handed) recognizer?.apply { cancel(); startListening(intent) } }, wait)
                 } else fail(error)
             }
-            override fun onReadyForSpeech(params: android.os.Bundle?) {}
+            override fun onReadyForSpeech(params: android.os.Bundle?) { restarting = false; log("ready") }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) { NibService.instance?.onVoiceLevel(rmsdB) }
             override fun onBufferReceived(buffer: ByteArray?) {}
@@ -75,7 +101,11 @@ class ListenActivity : Activity() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag())
         }
         recognizer?.startListening(intent)
+        log("started (onDevice=$onDevice)")
+        handler.postDelayed(giveUp, LISTEN_FOR_MS + 1000)
     }
+
+    private fun log(what: String) { if (debuggable) android.util.Log.d("Nib", "Listen: $what") }
 
     private fun hand(text: String) {
         if (handed) return
@@ -90,7 +120,13 @@ class ListenActivity : Activity() {
         finish()
     }
 
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); recognizer?.destroy(); super.onDestroy() }
+    /** Nib was told to stop (volume-down, or the bubble's X): close without handing anything over. */
+    fun stop() { handed = true; finish() }
 
-    private companion object { const val LISTEN_FOR_MS = 15_000L }
+    override fun onDestroy() { if (open === this) open = null; handler.removeCallbacksAndMessages(null); recognizer?.destroy(); super.onDestroy() }
+
+    companion object {
+        private const val LISTEN_FOR_MS = 15_000L
+        var open: ListenActivity? = null // the one on screen now, so stopping Nib can close it
+    }
 }

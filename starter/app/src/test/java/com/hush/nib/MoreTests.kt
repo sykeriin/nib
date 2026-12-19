@@ -202,6 +202,8 @@ class BrainTest {
     @Test fun cloudMessagesRoundTrip() {
         assertTrue(cloudRequest("m", "hello").contains("hello"))
         assertEquals("{}", cloudReply("""{"choices":[{"message":{"content":"<think></think>{}"}}]}"""))
+        // Ran out of tokens while thinking: content is null, which must fail rather than read as "null".
+        assertTrue(runCatching { cloudReply("""{"choices":[{"finish_reason":"length","message":{"content":null}}]}""") }.isFailure)
     }
 }
 
@@ -217,6 +219,22 @@ class QuickPickTest {
     @Test fun androidsNonBreakingHyphenMatches() =
         assertEquals(1, quickPick("turn on wifi", listOf(Target(1, "Network & internet", 0, 0, 1, 1, "Mobile, Wi\u2011Fi, hotspot")))?.id)
     @Test fun spelledWiFiAlsoMatches() = assertEquals(2, quickPick("turn on Wi-Fi", settings)?.id)
+    @Test fun newHomePageCountsAsChanged() {
+        val page1 = setOf("Outlook", "Chrome", "Gemini", "Page 1 of 4", "Page 2 of 4", "Phone", "Messages")
+        assertTrue(pageChanged(page1, setOf("Play Store", "Settings", "Calendar", "Camera", "Clock", "Search", "Phone")))
+        assertFalse(pageChanged(page1, page1 + "22°")) // a clock or weather tick is not a new page
+        assertFalse(pageChanged(page1, emptySet()))
+    }
+    @Test fun quickPanelQuestions() {
+        assertTrue(wantsQuickPanel("Can you tell me where my brightness setting is"))
+        assertTrue(wantsQuickPanel("Can you help me find the light in dark mode setting"))
+        assertFalse(wantsQuickPanel("Can you tell me where the Play Store is"))
+    }
+    @Test fun fillerWordsDontPick() {
+        val home = listOf(Target(1, "Phone", 0, 0, 1, 1), Target(2, "Chrome", 0, 0, 1, 1), Target(3, "Navigate up", 0, 0, 1, 1))
+        assertNull(quickPick("Can you help me change the brightness of my phone", home))
+        assertNull(quickPick("Can you help me navigate my settings to find the display option", home))
+    }
     @Test fun aLongWordInsideADetailMatches() =
         assertEquals(1, quickPick("turn on wifi", listOf(Target(1, "Internet", 0, 0, 1, 1, "AndroidWifi"), Target(2, "SIMs", 0, 0, 1, 1)))?.id)
     @Test fun darkModeFindsDisplay() = assertEquals(2, quickPick("how do i turn on dark mode", listOf(
@@ -232,6 +250,11 @@ class QuickPickTest {
     @Test fun theActionBeatsThePhotoItself() = assertEquals(2, quickPick("how do I send this photo to my son", listOf(
         Target(1, "Photo taken on Dec 19, 2026 1:51 PM", 0, 0, 1, 1),
         Target(2, "Share", 0, 0, 1, 1), Target(3, "Edit", 0, 0, 1, 1), Target(4, "Trash", 0, 0, 1, 1),
+    ))?.id)
+    @Test fun wifiIsUnderConnectionsOnSamsung() = assertEquals(2, quickPick("how do I turn on wifi", listOf(
+        Target(1, "Siddharth Kumar", 0, 0, 1, 1, "Samsung account"),
+        Target(2, "Connections", 0, 0, 1, 1), Target(3, "Connected devices", 0, 0, 1, 1),
+        Target(4, "Galaxy AI", 0, 0, 1, 1), Target(5, "Modes and Routines", 0, 0, 1, 1),
     ))?.id)
     @Test fun wifiIsUnderInternetEvenWhenWifiIsOff() = assertEquals(1, quickPick("how do I turn on wifi", listOf(
         Target(1, "Internet", 0, 0, 1, 1, "T-Mobile"),

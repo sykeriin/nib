@@ -2,6 +2,7 @@ package com.hush.nib
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -58,6 +59,8 @@ class NibService : AccessibilityService() {
     private var stepToken = 0 // a reply only counts for the step that asked for it
     private var skill = Skill.OTHER
     private var waitingFor: Target? = null
+    private var waitingForSwipe = false // told them to swipe on the home screen: look again once they have
+    private var lastLabels: Set<String> = emptySet() // what the last look saw, to notice a new home page or the app list
     private var currentPlan: Plan? = null
     private var stepsLeft = 0
     private val tappedLabels = mutableListOf<String>()
@@ -142,7 +145,8 @@ class NibService : AccessibilityService() {
     fun listen() {
         voice.hush() // Nib never talks over you
         bubble.show(getString(R.string.say_listening), null, Mood.LISTENING, onClose = ::stopAll)
-        startActivity(Intent(this, ListenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        // SINGLE_TOP: a hold while it's still open reaches it (onNewIntent) instead of only bringing it to the front.
+        startActivity(Intent(this, ListenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION))
     }
 
     fun onVoiceLevel(rms: Float) { /* the drop already breathes while listening */ }
@@ -185,6 +189,7 @@ class NibService : AccessibilityService() {
             val roots = screenRoots()
             val root = roots.firstOrNull()
             val all = readScreen(roots)
+            lastLabels = all.map { it.label }.toSet()
             val targets = rankTargets(all, ask)
             if (debuggable) Log.d(TAG, "Asked: \"$ask\" | ${all.size} buttons seen, offered ${targets.size}: ${targets.take(12).joinToString(" / ") { it.label }}")
             // A screen that mentions a code or PIN stays on the phone, even with the cloud model on.
@@ -200,8 +205,7 @@ class NibService : AccessibilityService() {
             }
             if (choices0(targets, tappedLabels).isEmpty()) { // nothing to choose from: don't ask a model to invent something
                 thinkingJob?.cancel(); ink.clear()
-                say(getString(R.string.say_cant_see), null, Mood.NOT_SURE)
-                return@launch endRun()
+                return@launch cantSee(ask, root, basicModel = false)
             }
             val model = if (runHasSecret) (if (modelInstalled()) local else basic) else brain
             // Only the kind of failure is logged: the message could hold the key or page text.
@@ -219,9 +223,7 @@ class NibService : AccessibilityService() {
             val plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
             when {
                 plan == null || (plan.strokes.isEmpty() && !plan.done) || (plan.done && tappedLabels.isEmpty()) -> { // "finished" before any tap is a wrong answer // S5: say so, draw nothing.
-                    ink.clear()
-                    say(getString(if (model === basic) R.string.say_basic_cant else R.string.say_cant_see), null, Mood.NOT_SURE)
-                    endRun()
+                    cantSee(ask, root, basicModel = model === basic)
                 }
                 plan.done -> finishRun()
                 else -> present(plan, targets)
@@ -242,12 +244,13 @@ class NibService : AccessibilityService() {
         when (help) {
             Help.DRAW -> draw()
             Help.HINT_THEN_DRAW -> {
-                say(plan.say, null, Mood.WAITING)
+                // goal only places the bubble clear of it (a bubble at the bottom swallowed taps on low items).
+                say(plan.say, goal, Mood.WAITING)
                 handler.postDelayed({ if (waitingFor == goal && !ink.isShowing) draw() }, 5000)
             }
             Help.WORDS_ONLY -> {
                 voice.say(plan.say)
-                bubble.show(plan.say, null, Mood.WAITING, getString(R.string.say_show_me), { draw() }, ::stopAll)
+                bubble.show(plan.say, goal, Mood.WAITING, getString(R.string.say_show_me), { draw() }, ::stopAll)
             }
         }
         handler.removeCallbacks(nudge)
@@ -257,6 +260,52 @@ class NibService : AccessibilityService() {
     private val nudge = Runnable {
         if (waitingFor != null && !nudged) { nudged = true; currentPlan?.let { voice.say(it.say) } }
     }
+
+    /**
+     * Nothing to point at. On the home screen what they want is usually on another page or in the top panel:
+     * say how to get there and look again by itself once they swipe. Anywhere else: say so and stop.
+     */
+    private fun cantSee(ask: String, root: AccessibilityNodeInfo?, basicModel: Boolean) {
+        thinkingJob?.cancel(); ink.clear()
+        val home = homePackage()
+        if (debuggable) Log.d(TAG, "Can't see: home=$home screen=${root?.packageName}") // for tools/emu scripts
+        if (home != null && root?.packageName?.toString() == home) {
+            val down = wantsQuickPanel(ask)
+            // "Swipe up" starts at the bottom, where the bubble would sit and swallow the swipe: put that one near the top.
+            val dm = resources.displayMetrics
+            val top = if (down) null else Target(-1, "", 0, 0, dm.widthPixels, dm.heightPixels / 10)
+            say(getString(if (down) R.string.say_swipe_down else R.string.say_swipe_up), top, Mood.WAITING)
+            waitingForSwipe = true
+            handler.removeCallbacks(swipeTimeout)
+            handler.postDelayed(swipeTimeout, 30_000)
+            return
+        }
+        say(getString(if (basicModel) R.string.say_basic_cant else R.string.say_cant_see), null, Mood.NOT_SURE)
+        endRun()
+    }
+
+    private fun homePackage(): String? =
+        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+
+    // Samsung's home screen opens the app list and turns pages without a new-window event (only "content changed"),
+    // which left the circle on the old spot. If most of what's on screen changed, look again.
+    // shortcut: home screen only; other apps that change in place without a window event still rely on taps and scrolls.
+    private val homeChanged = Runnable {
+        if (question == null || (waitingFor == null && !waitingForSwipe)) return@Runnable
+        if (!pageChanged(lastLabels, readScreen().map { it.label }.toSet())) return@Runnable
+        if (debuggable) Log.d(TAG, "Home screen changed: looking again")
+        if (waitingForSwipe) afterSwipe.run() else { ink.clear(); waitingFor = null; nextStep(replan = true) }
+    }
+
+    // Each look after a swipe uses one of the run's steps, so a person who keeps swiping without finding it still reaches the "going in circles" stop.
+    private val afterSwipe = Runnable {
+        if (!waitingForSwipe || question == null) return@Runnable
+        waitingForSwipe = false
+        handler.removeCallbacks(swipeTimeout)
+        if (debuggable) Log.d(TAG, "Swiped: looking again")
+        nextStep()
+    }
+    private val swipeTimeout = Runnable { if (waitingForSwipe) { waitingForSwipe = false; endRun() } }
 
     private fun say(text: String, near: Target?, mood: Mood) {
         voice.say(text)
@@ -274,6 +323,7 @@ class NibService : AccessibilityService() {
 
     private fun endRun() {
         question = null
+        waitingForSwipe = false
         waitingFor = null
         currentPlan = null
         handler.removeCallbacks(nudge)
@@ -282,10 +332,13 @@ class NibService : AccessibilityService() {
 
     /** Stop at any time. Clears all ink. */
     fun stopAll() {
+        ListenActivity.open?.stop()
         thinkingJob?.cancel()
         handler.removeCallbacks(nudge)
         question = null
         waitingFor = null
+        waitingForSwipe = false
+        handler.removeCallbacks(afterSwipe); handler.removeCallbacks(swipeTimeout); handler.removeCallbacks(homeChanged)
         currentPlan = null
         voice.hush()
         ink.clear()
@@ -294,6 +347,18 @@ class NibService : AccessibilityService() {
 
     // ---- Events ----
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        // After "swipe up / swipe down": a new page, the app list or the top panel (System UI) opening. Wait for it to settle.
+        if (waitingForSwipe && event.packageName != packageName &&
+            (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED)) {
+            handler.removeCallbacks(afterSwipe)
+            handler.postDelayed(afterSwipe, 900)
+        }
+        if ((waitingFor != null || waitingForSwipe) && event.packageName != null && event.packageName != packageName &&
+            (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) &&
+            event.packageName.toString() == homePackage()) {
+            handler.removeCallbacks(homeChanged)
+            handler.postDelayed(homeChanged, 700)
+        }
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 trackWindow(event)
