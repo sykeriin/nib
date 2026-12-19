@@ -35,6 +35,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-19 (3) — Durva (with Claude Code)
+
+**Website: our names in the footer.** `website/index.html`, `website/style.css`: "Made by Durva Sharma and Siddharth Kumar" now sits above the fine print at the end of the page. Checked in the browser at desktop width: one line, no overflow, no console errors. Also pushed to the separate `sykeriin/nib-website` repo.
+
 ### 2026-12-19 (2) — Siddharth (with Claude Code)
 
 **Stage 1 of `docs/PLAN.md`: "Stuck" fast and right.** All of it was proven on the emulator (see "Testing on the emulator").
