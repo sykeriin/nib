@@ -33,7 +33,7 @@ class Settings(context: Context) {
         get() = p.getBoolean("guideSeen", false)
         set(v) { p.edit().putBoolean("guideSeen", v).apply() }
     var useCloud: Boolean
-        get() = p.getBoolean("useCloud", false)
+        get() = p.getBoolean("useCloud", true) // cloud by default: the phone model needs more free memory than many phones have
         set(v) { p.edit().putBoolean("useCloud", v).apply() }
     var cloudUrl: String
         get() = p.getString("cloudUrl", null) ?: "https://creditclaim.reskilll.com/llm/v1/chat/completions"

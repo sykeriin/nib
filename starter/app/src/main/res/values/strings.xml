@@ -98,7 +98,7 @@
     <string name="setup_reads_title">What Nib reads</string>
     <string name="setup_reads">Nib reads the buttons and text on your screen, only when you ask, and to check pages for scams. It never reads password boxes.</string>
     <string name="setup_never_title">What Nib never does</string>
-    <string name="setup_never">It only taps if you ask it to, and it never buys, sends or types for you. Your screen, pages and voice stay on this phone, unless you switch on the cloud model. It never says a page is safe.</string>
+    <string name="setup_never">It only taps if you ask it to, and it never buys, sends or types for you. To work out the next step it sends your question and the words on your screen to a cloud model, with long numbers and email addresses blanked. Screens asking for a code or PIN, and your photos, stay on this phone. You can use the model on this phone instead in Settings. It never says a page is safe.</string>
     <string name="setup_off">To turn it off: Settings, Accessibility, Nib, switch off.</string>
     <string name="setup_turn_title">Turn Nib on</string>
     <string name="setup_open_settings">Open accessibility settings</string>
@@ -114,7 +114,7 @@
     <string name="mode_local">Using SmolLM3-3B on this phone.</string>
     <string name="mode_cloud">Using the cloud model.</string>
     <string name="model_dl_title">Give Nib its brain</string>
-    <string name="model_dl_body">Nib can download its own AI model so it understands what you ask. It is 1.9 GB and only downloads on Wi-Fi. Until then Nib only knows button names, unless you set up a cloud model.</string>
+    <string name="model_dl_body">Nib can download its own AI model, so it can still help without internet or when the cloud model can\'t be reached. It is 1.9 GB and only downloads on Wi-Fi.</string>
     <string name="model_dl_start">Download (1.9 GB)</string>
     <string name="model_dl_running">Downloading: %1$d%%. You can close Nib, it keeps going. It waits while you are off Wi-Fi.</string>
     <string name="model_dl_finishing">Almost done: getting the model ready. This takes a minute.</string>

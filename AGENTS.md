@@ -35,6 +35,15 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (8) — Siddharth (with Claude Code)
+
+**Cloud mode is now the default on a fresh install** (`Settings.useCloud` defaults to true). Why: the phone model gets Nib killed for low memory on 8 GB phones with apps open (see (7)).
+- The welcome page no longer says the screen stays on the phone: it now says the question and screen words go to a cloud model (long numbers and emails blanked), that code/PIN screens and photos stay on the phone, and that the phone model can be chosen in Settings.
+- The download card now offers the phone model as the fallback for no internet / cloud unreachable.
+- **A key is still needed.** With no API key, every cloud model answers 401 and Nib says "I couldn't reach the cloud model. Check Settings." The key is not in the APK.
+
+**Tested:** emulator, fresh install: Home says "Using the cloud model.", the card shows its new text, and a question with no key gives the 401s and that message. Unit tests pass.
+
 ### 2026-12-20 (7) — Siddharth (with Claude Code)
 
 **Fix for (6): Nib couldn't open the model it downloaded.** Found on the S24 FE: `FileNotFoundException ... EACCES`. DownloadManager's file belongs to the downloader's own user id (u0_a72), so Nib could rename it but not read it.

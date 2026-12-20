@@ -297,7 +297,7 @@ class SettingsActivity : Activity() {
         val cards = field(getString(R.string.settings_cards_hint), s.cards.joinToString(", "))
         val sites = field(getString(R.string.home_sites_hint), s.savedSites.joinToString("\n"), multiline = true)
 
-        val useCloud = toggle(getString(R.string.settings_use_cloud), s.useCloud) // off unless switched on
+        val useCloud = toggle(getString(R.string.settings_use_cloud), s.useCloud) // on by default
         val cloudUrl = field(getString(R.string.settings_cloud_url), s.cloudUrl).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI }
         val cloudModel = field(getString(R.string.settings_cloud_model), s.cloudModel)
         val cloudKey = field(getString(R.string.settings_cloud_key), s.cloudKey).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
