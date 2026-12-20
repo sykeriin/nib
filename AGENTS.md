@@ -35,6 +35,14 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (2) — Durva (with Claude Code)
+
+**Three bugs found while filming the demo.** Tested on an API 36 emulator with the laptop model; not on a phone.
+- A late screen-change event counted as a tap, so Nib skipped a step and circled the wrong thing. It now only counts if the circled name has gone from the screen.
+- "Do it for me" couldn't tap a row that moved while its page slid in, or a switch row that refuses clicks. It now falls back to the only item of that name, then the switch inside the row.
+- The guide and setup copy no longer say Nib never taps.
+- Still open: on a slow device Nib can read a page mid-slide. Filmed with animations off.
+
 ### 2026-12-20 — Durva (with Claude Code)
 
 **"Do it for me", Hindi/Hinglish, and fixes.** Tested on the Xiaomi Pad 6 with typed questions and the laptop model; not on the S24 FE or the emulator.

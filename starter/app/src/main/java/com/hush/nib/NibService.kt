@@ -217,8 +217,11 @@ class NibService : AccessibilityService() {
         val roots = screenRoots()
         val nodes = mutableListOf<AccessibilityNodeInfo>()
         val live = readScreen(roots, nodes)
-        val i = live.indexOfFirst { it.label == goal.label && it.left == goal.left && it.top == goal.top && it.right == goal.right && it.bottom == goal.bottom }
+        // Same place, or the only thing of that name: a page can still be sliding into place when it is first read.
+        var i = live.indexOfFirst { it.label == goal.label && it.left == goal.left && it.top == goal.top && it.right == goal.right && it.bottom == goal.bottom }
+        if (i < 0) live.indices.filter { live[it].label == goal.label }.singleOrNull()?.let { i = it }
         if (i < 0) {
+            if (debuggable) Log.d(TAG, "Couldn't tap: ${goal.label} is gone or there are several")
             doing = false
             return say(text(R.string.say_couldnt_tap), goal, Mood.WAITING)
         }
@@ -238,8 +241,13 @@ class NibService : AccessibilityService() {
             doing = false // the ink stays: it's their tap now
             return say(text(R.string.say_your_tap), goal, Mood.WAITING)
         }
-        if (!nodes[i].performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+        // A switch row can refuse the click while the switch inside it takes it.
+        fun switchIn(n: AccessibilityNodeInfo): AccessibilityNodeInfo? =
+            if (n.isCheckable) n else (0 until n.childCount).firstNotNullOfOrNull { c -> n.getChild(c)?.let(::switchIn) }
+        if (!nodes[i].performAction(AccessibilityNodeInfo.ACTION_CLICK) &&
+            switchIn(nodes[i])?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) {
             doing = false
+            if (debuggable) Log.d(TAG, "Couldn't tap: ${goal.label} refused the click")
             say(text(R.string.say_couldnt_tap), goal, Mood.WAITING)
         } else if (debuggable) Log.d(TAG, "Tapped for them: ${goal.label}")
         // The tap comes back as a click or window event, which moves the run on as their own tap would.
@@ -599,9 +607,15 @@ class NibService : AccessibilityService() {
         // Nib's own bubble and ink, and the status bar, opening is not the person moving on.
         if (debuggable) Log.d(TAG, "Window changed while waiting: ${event.packageName}/${event.className}")
         if (event.packageName == packageName || (event.packageName == "com.android.systemui" && !inShade)) return
-        tappedLabels += goal.label
-        ink.clear(); waitingFor = null
-        handler.postDelayed({ stepDone(goal) }, 700)
+        // A screen still settling from the last step sends this too. If the circled thing is still where it was, nobody tapped it.
+        val step = stepToken
+        handler.postDelayed({
+            if (waitingFor !== goal || step != stepToken) return@postDelayed // the tap itself was reported, or a new step began
+            if (readScreen().any { it.label == goal.label }) return@postDelayed // a sliding page moves it, so only the name is compared
+            tappedLabels += goal.label
+            ink.clear(); waitingFor = null
+            stepDone(goal)
+        }, 700)
     }
 
     private fun stepDone(goal: Target) {
