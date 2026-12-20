@@ -227,6 +227,12 @@ class NibService : AccessibilityService() {
             doing = false
             return say(text(R.string.say_not_sure_tap), goal, Mood.WAITING)
         }
+        // A dialog's buttons answer a question Nib hasn't judged, and a switch is only flipped if they named it.
+        val dialogButton = nodes[i].viewIdResourceName?.startsWith("android:id/button") == true
+        if (dialogButton || (live[i].toggle && !finishesTask(question.orEmpty(), live[i]))) {
+            doing = false
+            return say(text(R.string.say_your_tap), goal, Mood.WAITING)
+        }
         val secret = runHasSecret || mentionsSecret(roots.flatMap { readText(it).map { t -> t.text } + hints(it) }.joinToString("\n"))
         if (needsTheirTap(live[i].label, live[i].detail, nodes[i].packageName?.toString().orEmpty(), secret)) {
             doing = false // the ink stays: it's their tap now

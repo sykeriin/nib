@@ -365,7 +365,7 @@ class DoItAndHindiTests {
         org.junit.Assert.assertTrue(plausible("how do I see the software version", t("About tablet")))
     }
     @org.junit.Test fun riskyButtonsStayTheirs() {
-        for (label in listOf("Send", "Pay now", "Delete", "Allow", "Confirm order", "Uninstall", "Sign out", "Call", "भेजें"))
+        for (label in listOf("Send", "Pay now", "Delete", "Allow", "Confirm order", "Uninstall", "Sign out", "Call", "भेजें", "OK", "Yes", "Continue", "Share", "Clear data", "Disable", "Deleted items", "Sending"))
             org.junit.Assert.assertTrue(label, needsTheirTap(label, "", "com.example", false))
         org.junit.Assert.assertTrue(needsTheirTap("Next", "", "com.google.android.permissioncontroller", false))
         org.junit.Assert.assertTrue(needsTheirTap("Next", "", "com.mybank.app", false))
@@ -374,7 +374,7 @@ class DoItAndHindiTests {
     @org.junit.Test fun buttonsNibCannotReadStayTheirs() =
         org.junit.Assert.assertTrue(needsTheirTap("அனுப்பு", "", "com.example", false))
     @org.junit.Test fun ordinaryButtonsCanBeTapped() {
-        for (label in listOf("Wi-Fi", "Display & brightness", "Settings", "Bluetooth", "Share", "Next"))
+        for (label in listOf("Wi-Fi", "Display & brightness", "Settings", "Bluetooth", "Next"))
             org.junit.Assert.assertFalse(label, needsTheirTap(label, "", "com.android.settings", false))
     }
     @org.junit.Test fun askingNibToDoIt() {

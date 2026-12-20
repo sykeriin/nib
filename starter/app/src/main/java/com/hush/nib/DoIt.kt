@@ -5,8 +5,10 @@ package com.hush.nib
 
 private val risky = Regex(
     "(?i)\\b(send|pay|payment|buy|purchase|order|checkout|check out|delete|remove|uninstall|install|erase|reset|format|" +
-        "confirm|allow|accept|agree|grant|permit|transfer|submit|post|publish|sign ?out|log ?out|call|dial|donate|subscribe|" +
-        "withdraw|recharge|password|pin|otp|factory|wipe|unlink|deactivate|block|report)\\b|भेज|हटा|मिटा|भुगतान|खरीद",
+        "confirm|allow|accept|agree|grant|permit|transfer|submit|post|publish|sign ?(in|out)|log ?(in|out)|call|dial|donate|subscribe|" +
+        "withdraw|recharge|password|pin|otp|factory|wipe|unlink|deactivate|block|report|share|clear|disable|turn off|stop|" +
+        "ok|okay|yes|continue|proceed|apply|update|upgrade|download|upload|save|restart|reboot|shut ?down|power off|forget|disconnect)" +
+        "(s|d|ed|ing)?\\b|भेज|हटा|मिटा|भुगतान|खरीद",
 )
 private val riskyApps = Regex("(?i)(permissioncontroller|packageinstaller|bank|upi|paisa|paytm|phonepe|wallet|\\.pay\\b)")
 

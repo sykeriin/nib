@@ -38,7 +38,7 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 ### 2026-12-20 — Durva (with Claude Code)
 
 **"Do it for me", Hindi/Hinglish, and fixes.** Tested on the Xiaomi Pad 6 with typed questions and the laptop model; not on the S24 FE or the emulator.
-- ⚠️ **Nib can now tap, if asked** (`DoIt.kt`). Button under the circle, or "do it" / "… for me" / "… kar do". Before each tap it re-reads the live button. It never taps send, pay, delete, install, allow, call and the like, anything on a code/PIN screen or bank app, buttons in scripts it can't read, or a pick unrelated to the request. The website, deck and PRD still say Nib never taps: update them.
+- ⚠️ **Nib can now tap, if asked** (`DoIt.kt`). Button under the circle, or "do it" / "… for me" / "… kar do". Before each tap it re-reads the live button. It never taps send, pay, delete, install, allow, call, share, clear, OK, Yes, Continue and the like, a dialog button, a switch you didn't name, anything on a code/PIN screen or bank app, buttons in scripts it can't read, or a pick unrelated to the request. The website, deck and PRD still say Nib never taps: update them.
 - **No unproven "You did it!":** when only the model says done, Nib asks "Did it work?".
 - **Scam stop:** reads code-box hints, checks still pages, "Continue" lasts one visit, "This is my real bank" explains it needs a fingerprint. Tablet: the demo bank is stopped without touching the code box (the other three not tried by hand).
 - **Camera can send the photo** to a vision model (Settings, off by default). Not tested: `smollm3` can't see, so it falls back to words.
