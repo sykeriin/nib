@@ -117,7 +117,8 @@
     <string name="model_dl_body">Nib can download its own AI model so it understands what you ask. It is 1.9 GB and only downloads on Wi-Fi. Until then Nib only knows button names, unless you set up a cloud model.</string>
     <string name="model_dl_start">Download (1.9 GB)</string>
     <string name="model_dl_running">Downloading: %1$d%%. You can close Nib, it keeps going. It waits while you are off Wi-Fi.</string>
-    <string name="model_dl_failed">The download stopped. Check you are on Wi-Fi and have 2 GB free, then try again.</string>
+    <string name="model_dl_finishing">Almost done: getting the model ready. This takes a minute.</string>
+    <string name="model_dl_failed">The download stopped. Check you are on Wi-Fi and have 4 GB free, then try again.</string>
     <string name="model_dl_retry">Try again</string>
     <string name="mode_basic">Basic mode: no AI model installed. Nib matches your words to button names.</string>
 

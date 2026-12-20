@@ -69,8 +69,9 @@ class LocalBrain(private val context: Context) : Brain {
     private fun ready(): Int = id ?: run {
         val model = File(context.getExternalFilesDir(null), MODEL_FILE)
         check(model.exists()) { "Model missing. Push it to ${model.path}" }
-        Diagnostics.loadingMarker(context).writeText("loading") // a native crash leaves this behind
         val fd = ParcelFileDescriptor.open(model, ParcelFileDescriptor.MODE_READ_ONLY).detachFd()
+        // After the open: a plain "can't open" must not look like a native crash and block loading next time.
+        Diagnostics.loadingMarker(context).writeText("loading") // a native crash leaves this behind
         val started = llama.startEngine(
             mapOf(
                 "model" to Uri.fromFile(model).toString(), "model_fd" to fd,

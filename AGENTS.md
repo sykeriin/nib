@@ -35,6 +35,17 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (7) — Siddharth (with Claude Code)
+
+**Fix for (6): Nib couldn't open the model it downloaded.** Found on the S24 FE: `FileNotFoundException ... EACCES`. DownloadManager's file belongs to the downloader's own user id (u0_a72), so Nib could rename it but not read it.
+- `ModelDownload.finish()`: once the download succeeds, Nib copies it through `DownloadManager.openDownloadedFile()` into `SmolLM3-Q4_K_M.gguf.copy` (owned by Nib), checks the size, renames it to the model's name and removes the downloader's copy. Off the main thread; the card says "Almost done" meanwhile. Needs about 4 GB free while copying (the failure text says so).
+- `installed()` now checks the model is readable, not just that it exists.
+- `Brain.kt ready()`: the "model-loading" marker is written after the file is opened, so a plain open error no longer looks like a native crash (it was blocking warm-up and showing the crash card).
+
+**Tested on the S24 FE (Wi-Fi):** model removed, card shown, Download: 0→83% in ~50 s, "Almost done", then "Using SmolLM3-3B on this phone". The file is owned by Nib and its SHA-256 matches Hugging Face (8334b850…863e). In phone-model mode it loaded and answered a Settings question.
+
+**Open problem, not from this change:** in phone-model mode the S24 FE then killed Nib for LOW_MEMORY three times in a minute while reloading the model (2.4 GB free). The loading marker stopped the loop as designed. Phone-model mode needs more memory than this phone often has free; cloud mode (with the 3 GB check from (5)) is unaffected.
+
 ### 2026-12-20 (6) — Siddharth (with Claude Code)
 
 **A fresh install can now get the phone model itself.** Before, the only way was `adb push`, so a new phone was stuck in Basic mode.

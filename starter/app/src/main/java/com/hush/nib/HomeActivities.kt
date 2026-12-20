@@ -126,9 +126,16 @@ class HomeActivity : Activity() {
     private val tick = object : Runnable {
         override fun run() {
             val s = ModelDownload.state(this@HomeActivity)
-            if (s is ModelDownload.Running) { progress?.text = getString(R.string.model_dl_running, s.percent); ticker.postDelayed(this, 2000) }
+            if (s is ModelDownload.Running || s == ModelDownload.Finishing) { progress?.text = progressText(s); ticker.postDelayed(this, 2000) }
             else render()
         }
+    }
+
+    private fun progressText(s: ModelDownload.State) = when (s) {
+        is ModelDownload.Running -> getString(R.string.model_dl_running, s.percent)
+        ModelDownload.Finishing -> getString(R.string.model_dl_finishing)
+        ModelDownload.Failed -> getString(R.string.model_dl_failed)
+        else -> getString(R.string.model_dl_body)
     }
 
     override fun onPause() { super.onPause(); ticker.removeCallbacks(tick) }
@@ -136,14 +143,10 @@ class HomeActivity : Activity() {
     /** Offers the phone's model when it is missing: Nib is in Basic mode (or has no fallback for the cloud) until it arrives. */
     private fun brainCard(state: ModelDownload.State): View {
         progress = null
-        val running = state is ModelDownload.Running
+        val running = state is ModelDownload.Running || state == ModelDownload.Finishing
         return card(
             TextView(this).apply { text = getString(R.string.model_dl_title); style(20f, 700, head = true) },
-            bodyText(when (state) {
-                is ModelDownload.Running -> getString(R.string.model_dl_running, state.percent)
-                ModelDownload.Failed -> getString(R.string.model_dl_failed)
-                else -> getString(R.string.model_dl_body)
-            }, grey = true).also { if (running) progress = it },
+            bodyText(progressText(state), grey = true).also { if (running) progress = it },
         ).apply {
             if (running) ticker.postDelayed(tick, 2000)
             else addView(bigButton(getString(if (state == ModelDownload.Failed) R.string.model_dl_retry else R.string.model_dl_start)) {
