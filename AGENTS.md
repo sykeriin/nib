@@ -35,6 +35,15 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (10) — Siddharth (with Claude Code)
+
+**The built-in cloud key is now encrypted in the APK.** `build.gradle.kts` encrypts `nib.cloudKey` with a fresh random one-time pad each build (`BuildConfig.CLOUD_KEY_A` = key XOR pad, `CLOUD_KEY_B` = pad); `Settings.kt builtInKey` decrypts it at run time.
+- Searching the APK for the key (or the part after `sk-or-v1-`) now finds nothing. Checked.
+- Limit: the pad ships in the APK too, so someone who decompiles the app can still recover the key. Only a server that holds the key fixes that. Keep using a small-limit key for builds that leave our hands.
+- Pressing Save in Settings no longer writes the built-in key into Nib's settings file in plain text (only a different key someone types is saved). `allowBackup` was already false.
+
+**Tested:** emulator, fresh install: no plain key in the APK, Nib still connects with it (402 from the empty pool, not 401), and after Save the settings file has no key.
+
 ### 2026-12-20 — Durva (with Claude Code): website videos
 
 **New demo video and a team video.** `website/`: the "Watch the demo" buttons now link to https://youtu.be/s7lFzlEqbPU; an "Is there a demo?" prompt (also the one on page load) makes the avatar circle it; a team video button (https://youtu.be/vYvEzXMXn0I) is the last thing on the page. Checked in the browser at desktop width.

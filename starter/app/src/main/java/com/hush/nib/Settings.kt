@@ -43,8 +43,9 @@ class Settings(context: Context) {
         set(v) { p.edit().putString("cloudModel", v.trim()).apply() }
     /** Kept in the app's private storage, which is not backed up. Never logged. */
     var cloudKey: String
-        get() = p.getString("cloudKey", BuildConfig.CLOUD_KEY) ?: "" // built in from local.properties; empty if none
-        set(v) { p.edit().putString("cloudKey", v.trim()).apply() }
+        get() = p.getString("cloudKey", null) ?: builtInKey
+        // The built-in key is never written out in plain text: saving it just keeps using the built-in one.
+        set(v) { p.edit().apply { if (v.trim() == builtInKey) remove("cloudKey") else putString("cloudKey", v.trim()) }.apply() }
     /** Which of the phone's voices says the steps. Empty means the default one. */
     var voiceName: String
         get() = p.getString("voiceName", "") ?: ""
@@ -78,4 +79,10 @@ class Settings(context: Context) {
     val hasTrusted get() = trustedPhone.isNotBlank()
     /** Who the red panel and the "going in circles" line point to. */
     val trustedLabel get() = trustedName.ifBlank { "someone you trust" }
+}
+
+/** The cloud key built in from local.properties (empty if none), decrypted from its one-time pad. */
+val builtInKey: String by lazy {
+    val a = BuildConfig.CLOUD_KEY_A; val b = BuildConfig.CLOUD_KEY_B
+    String(ByteArray(a.size) { (a[it].toInt() xor b[it].toInt()).toByte() })
 }

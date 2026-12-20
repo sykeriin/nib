@@ -1,9 +1,15 @@
+import java.security.SecureRandom
 import java.util.Properties
 
 plugins { id("com.android.application") }
 
 // nib.cloudKey in local.properties (never committed) becomes the default cloud key, so a fresh install works at once.
 val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+// The key ships encrypted with a fresh random one-time pad each build, so it can't be found by searching the APK.
+// shortcut: the pad ships too, so someone who decompiles the app can still get the key; a server holding it is the real fix.
+val cloudKeyBytes = localProps.getProperty("nib.cloudKey", "").toByteArray()
+val cloudPad = ByteArray(cloudKeyBytes.size).also { SecureRandom().nextBytes(it) }
+fun javaBytes(b: ByteArray) = "new byte[]{" + b.joinToString(",") + "}"
 
 android {
     namespace = "com.hush.nib"
@@ -14,7 +20,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.2"
-        buildConfigField("String", "CLOUD_KEY", "\"${localProps.getProperty("nib.cloudKey", "")}\"")
+        buildConfigField("byte[]", "CLOUD_KEY_A", javaBytes(ByteArray(cloudKeyBytes.size) { (cloudKeyBytes[it].toInt() xor cloudPad[it].toInt()).toByte() }))
+        buildConfigField("byte[]", "CLOUD_KEY_B", javaBytes(cloudPad))
         ndk {
             abiFilters += "arm64-v8a"
             // gradlew "-Pnib.emulator=true" ...: also pack x86_64 so llama.cpp runs natively on a PC emulator.
