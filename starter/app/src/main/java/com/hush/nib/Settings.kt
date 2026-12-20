@@ -31,10 +31,10 @@ class Settings(context: Context) {
         get() = p.getBoolean("useCloud", false)
         set(v) { p.edit().putBoolean("useCloud", v).apply() }
     var cloudUrl: String
-        get() = p.getString("cloudUrl", null) ?: "https://router.huggingface.co/v1/chat/completions"
+        get() = p.getString("cloudUrl", null) ?: "https://creditclaim.reskilll.com/llm/v1/chat/completions"
         set(v) { p.edit().putString("cloudUrl", v.trim()).apply() }
     var cloudModel: String
-        get() = p.getString("cloudModel", null) ?: "HuggingFaceTB/SmolLM3-3B"
+        get() = p.getString("cloudModel", null) ?: "anthropic/claude-haiku-5.5"
         set(v) { p.edit().putString("cloudModel", v.trim()).apply() }
     /** Kept in the app's private storage, which is not backed up. Never logged. */
     var cloudKey: String

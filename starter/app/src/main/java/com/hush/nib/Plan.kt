@@ -65,12 +65,13 @@ private val weakWords = setOf("turn", "set", "change", "make", "show", "open", "
  * generic section such as Settings, Apps or Tools. Anything else counts as "nothing here fits".
  */
 fun plausible(question: String, t: Target): Boolean {
-    val wanted = wantedWords(question.replace(hyphens, "")).filterNot { it in weakWords }.toSet()
-    val name = wordsOf(t.label)
-    if (name.any { it in wanted || it in containers }) return true
+    val wanted = wantedWords(question.replace(hyphens, "")).filterNot { it in weakWords }.map(::singular).toSet()
+    if (wordsOf(t.label).any { it in containers }) return true
+    val name = wordsOf(t.label).map(::singular)
+    if (name.any { it in wanted }) return true
     // Plain Android keeps the wallpaper under Display. Not a synonym: that would tie with "Personalisation" in the screen check.
     if ("wallpaper" in wanted && "display" in name) return true
-    val detail = wordsOf(t.detail)
+    val detail = wordsOf(t.detail).map(::singular)
     return wanted.any { w -> detail.any { it == w || (w.length >= 4 && it.contains(w)) } }
 }
 
@@ -103,6 +104,9 @@ fun parsePlan(reply: String, targets: List<Target>): Plan? {
 
 // Android writes "Wi‑Fi" with a non-breaking hyphen, so every kind of hyphen is dropped before words are compared.
 private val hyphens = Regex("[\\-\\u00ad\\u2010-\\u2015]")
+/** "Notifications" matches "notification", "Sounds" matches "sound". */
+private fun singular(w: String) = if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w.dropLast(1) else w
+
 private fun wordsOf(text: String) = text.lowercase().replace(hyphens, "").split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
 
 /** Flipping a switch the question names ("turn on wifi" -> "Use Wi-Fi") is the last step: no model needed to say so. */

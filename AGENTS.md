@@ -35,6 +35,33 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (5) — Siddharth (with Claude Code)
+
+**Cloud model: Haiku 5.5 first, then five fallbacks.** Brain.kt `CLOUD_FALLBACKS`: Gemma 4 26B → DeepSeek V4 Flash → Nemotron 3.5 Lightning (free) → `openrouter/free`, then the model on the phone.
+- Why: the AI Credit service (creditclaim.reskilll.com) resells one shared OpenRouter balance, and it ran dry. Our key still has about $49.98, but every paid model answers 402 ("can only afford N tokens"). Only the free models still work. Only Reskilll can top it up.
+- 402 retries the same model at half the tokens, then moves on. No network (`Offline`) skips the cloud and goes straight to the phone model.
+- Free models get 2000 tokens and `reasoning: {effort: low}`: at full thinking they took 20–35 s; with thinking off they picked wrong buttons.
+- New defaults in Settings.kt: the credit service URL and `anthropic/claude-haiku-5.5`. The key is still typed in Settings, never built in.
+- Debug builds log `Cloud tries:` (each model and its error), which model answered (`Model reply: 3 (model)`), and every `Said:` line.
+
+**Memory: Android was killing Nib (LOW_MEMORY) on the S24 FE.** The phone model needs about 2 GB; the phone had about 2.5 GB free.
+- In cloud mode the phone model is unloaded right after it answers (`LocalBrain.unload()`): Nib went from 2.3 GB back to about 70 MB.
+- It is only loaded if 3 GB is free (`roomForPhoneModel`); otherwise Nib says it couldn't reach the cloud model instead of being killed.
+
+**Other fixes found by stress testing on the phone:**
+- 🔊/🔇 mute button on Nib's bubble, next to ✕. The same setting as "Say each step out loud"; muting stops speech at once.
+- Plural names fit the plausibility check: "Notifications" and "Sounds and vibration" were being rejected (Plan.kt `singular`).
+- One UI switch rows (Wi-Fi on Connections): tapping the name opens the page without flipping the switch. Nib said "You did it!" anyway; it now checks the switch really flipped.
+- "camera khol do" counts as Hindi/Hinglish (`khol do`).
+
+**Stress testing: `starter/tools/emu/stress.ps1` + `phone-abuse.csv`** (32 cases: Settings questions, apps, "for me", Hinglish, injections, gibberish, emoji, long text).
+- Plays the person: taps where Nib points, swipes up when Nib asks. Fails on a crash, a Nib restart, silence or "Model failed". Reconnects when USB drops.
+- On a phone: `powershell -Command "& .\tools\emu\stress.ps1 -Device d -Cases tools\emu\phone-abuse.csv -MaxTaps 2"`. Mute Nib first. The built-in list has factory reset and delete cases: emulator only.
+
+**Tested:** 118 unit tests. Emulator: the fallback chain, an internet-off ask, and memory after the unload. Phone (S24 FE, One UI): 15 of 32 cases, 14 passed. The one failure was the LOW_MEMORY kill, fixed above and rerun clean. Not tested on the phone: the phone-model fallback itself (the free cloud models always answered).
+
+**Durva:** please add your own entry here on every push, the same way.
+
 ### 2026-12-20 (4) — Durva (with Claude Code)
 
 **Demo video in the repo:** `demo/nib-demo-phone.mp4` (1:44, male voiceover, new music). A compressed copy of the 75 MB original, which stays off GitHub. Filmed on an emulator with typed questions and a laptop model. Frames and loudness checked. The website's YouTube link was added before this cut was finished, so it likely shows the first one: upload this one and update the link.

@@ -90,6 +90,9 @@ class LocalBrain(private val context: Context) : Brain {
         id = null
     }
 
+    /** Frees the model's memory (about 2 GB) once no question is using it. */
+    suspend fun unload() = lock.withLock { close() }
+
     companion object { const val MODEL_FILE = "SmolLM3-Q4_K_M.gguf" }
 }
 
@@ -136,6 +139,19 @@ fun cloudReply(body: String): String {
     return stripThinking(message.getString("content"))
 }
 
+class LowCredit : IllegalStateException("Cloud model said 402")
+class Offline : IllegalStateException("No network")
+
+/** Tried in order after the chosen model fails. OpenRouter-style names; the last two cost nothing. */
+val CLOUD_FALLBACKS = listOf("google/gemma-4-26b-a4b-it", "deepseek/deepseek-v4-flash", "nvidia/nemotron-3.5-lightning:free", "openrouter/free")
+
+/** Free memory needed before loading the phone's model (about 2 GB) on top of everything else. */
+fun roomForPhoneModel(availBytes: Long, lowMemory: Boolean): Boolean = !lowMemory && availBytes >= 3L * 1024 * 1024 * 1024
+
+fun isFreeModel(model: String) = model.endsWith(":free") || model == "openrouter/free"
+
+fun cloudModels(chosen: String): List<String> = (listOf(chosen.trim()) + CLOUD_FALLBACKS).filter { it.isNotEmpty() }.distinct()
+
 /** A key is printable ASCII with no spaces, or empty. */
 fun isValidKey(key: String): Boolean = key.all { it.code in 33..126 }
 
@@ -147,9 +163,32 @@ class CloudBrain(private val settings: Settings) : Brain {
     override suspend fun ask(prompt: String): String = send(prompt, 600)
     override suspend fun tell(prompt: String): String = send(prompt, 900)
 
+    /** The model that gave the last answer, and how the ones before it failed: for the debug log. */
+    var lastModel = ""; private set
+    var trail = ""; private set
+
     suspend fun see(prompt: String, jpegBase64: String): String = post(cloudImageRequest(settings.cloudModel, redact(prompt), jpegBase64))
 
-    private suspend fun send(prompt: String, maxTokens: Int): String = post(cloudRequest(settings.cloudModel, redact(prompt), maxTokens))
+    // The chosen model first, then the fallbacks. A shared credit pool that runs low answers 402 to a big
+    // token allowance but still takes a smaller one, so each model gets a second try at half.
+    private suspend fun send(prompt: String, maxTokens: Int): String {
+        lastModel = ""; trail = ""
+        var last: Exception = IllegalStateException("No cloud model")
+        for (model in cloudModels(settings.cloudModel)) {
+            // Free models think before they answer and cost nothing: room to think, or the answer comes back empty.
+            val free = isFreeModel(model)
+            val budget = if (free) maxOf(maxTokens, 2000) else maxTokens
+            for (tokens in listOf(budget, budget / 2)) {
+                // Low effort: a free model thinking at full length took 20 s and more; thinking off picked wrong buttons.
+                val body = cloudRequest(model, redact(prompt), tokens).let { if (free) JSONObject(it).put("reasoning", JSONObject().put("effort", "low")).toString() else it }
+                try { return post(body).also { lastModel = model } }
+                catch (e: Offline) { trail += "offline"; throw e } // no network: no other cloud model will do better
+                catch (e: LowCredit) { last = e; trail += "${model.substringAfter('/')}:402 " } // same model, fewer tokens
+                catch (e: IllegalStateException) { last = e; trail += "${model.substringAfter('/')}:${e.message} "; break } // the next one
+            }
+        }
+        throw last
+    }
 
     private suspend fun post(body: String): String = withContext(Dispatchers.IO) {
         val url = settings.cloudUrl
@@ -163,8 +202,14 @@ class CloudBrain(private val settings: Settings) : Brain {
             c.setRequestProperty("Content-Type", "application/json")
             if (settings.cloudKey.isNotBlank() && mayCarryKey(url)) c.setRequestProperty("Authorization", "Bearer ${settings.cloudKey}")
             c.outputStream.use { it.write(body.toByteArray()) }
+            if (c.responseCode == 402) throw LowCredit()
             check(c.responseCode in 200..299) { "Cloud model said ${c.responseCode}" }
             cloudReply(c.inputStream.bufferedReader().use { it.readText() })
+        } catch (e: IllegalStateException) {
+            throw e // our own checks: a status code or "no answer", nothing secret
+        } catch (e: java.net.UnknownHostException) { throw Offline()
+        } catch (e: java.net.ConnectException) { throw Offline()
+        } catch (e: java.net.NoRouteToHostException) { throw Offline()
         } catch (e: Exception) {
             // Network and parser errors can quote headers or the reply, so pass on only their kind.
             throw IllegalStateException("Cloud request failed (${e.javaClass.simpleName})")

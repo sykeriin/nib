@@ -75,7 +75,8 @@ fun drawDrop(c: Canvas, p: Paint, colour: Int, look: Float) {
 }
 
 /** The drop, the words and the X, in their own small window. Never covers the target. */
-class Bubble(private val context: Context) {
+/** [settings] adds a mute button that flips the same "say each step out loud" setting; [hush] stops speech already playing. */
+class Bubble(private val context: Context, private val settings: Settings? = null, private val hush: () -> Unit = {}) {
     private val wm = context.getSystemService(WindowManager::class.java)
     private var view: View? = null
 
@@ -111,6 +112,13 @@ class Bubble(private val context: Context) {
             setPadding(context.dp(10), context.dp(6), context.dp(2), context.dp(6))
             addView(drop)
             addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            settings?.let { s ->
+                val mute = TextView(context)
+                fun label() { mute.text = if (s.voice) "🔊" else "🔇"; mute.contentDescription = context.getString(if (s.voice) R.string.bubble_mute else R.string.bubble_unmute) }
+                label(); mute.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); mute.gravity = Gravity.CENTER; mute.minWidth = context.dp(56); mute.minimumHeight = context.dp(56)
+                mute.setOnClickListener { s.voice = !s.voice; if (!s.voice) hush(); label() }
+                addView(mute)
+            }
             addView(close)
             elevation = context.dp(6).toFloat()
         }

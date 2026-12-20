@@ -37,7 +37,7 @@ private val hindiFillers = setOf(
 
 // Words that only Hindi or Hinglish uses, so plain English is left alone ("open the band app" stays as it is).
 private val hindiSigns = Regex(
-    "(?i)\\b(karo|karna|karu|kaise|kese|kholo|kholna|chalu|chaalu|chalao|bandh?\\s+kar|bhejo|bhejna|badlo|badhao|dikhao|dhundo|dhoondo|" +
+    "(?i)\\b(karo|karna|karu|kaise|kese|kholo|kholna|khol\\s+do|chalu|chaalu|chalao|bandh?\\s+kar|bhejo|bhejna|badlo|badhao|dikhao|dhundo|dhoondo|" +
         "hatao|awaa?z|roshni|tasveer|mujhe|mera|meri|namaste|shukriya|dhanyavad)\\b|[\\u0900-\\u097F]",
 )
 

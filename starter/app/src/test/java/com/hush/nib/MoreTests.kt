@@ -228,6 +228,24 @@ class QuickPickTest {
     }
     @Test fun aHomeFolderIsAFineFirstStep() =
         assertTrue(plausible("Can you tell me where the Play Store is", Target(2, "IGoogle, Folder, 1 notification", 0, 0, 1, 1)))
+    @Test fun cloudFallbacksComeAfterTheChosenModel() {
+        val list = cloudModels("anthropic/claude-haiku-5.5")
+        assertEquals("anthropic/claude-haiku-5.5", list.first())
+        assertEquals(5, list.size) // Haiku, then 4 cloud fallbacks; the phone's own model is the 5th fallback (in NibService)
+        assertEquals(4, cloudModels("google/gemma-4-26b-a4b-it").size) // no repeat when the chosen one is a fallback
+    }
+    @Test fun phoneModelNeedsRoom() { // the S24 FE had about 2.5 GB free when Android killed Nib loading it
+        assertFalse(roomForPhoneModel(2_500L shl 20, lowMemory = false))
+        assertFalse(roomForPhoneModel(6L shl 30, lowMemory = true))
+        assertTrue(roomForPhoneModel(4L shl 30, lowMemory = false))
+    }
+    @Test fun kholDoMeansOpen() = assertTrue("open" in plainEnglish("camera khol do").split(" "))
+    @Test fun pluralNamesStillFit() { // found on the S24 FE: right picks were thrown out over a plural
+        assertTrue(plausible("where are my notification settings", Target(8, "Notifications", 0, 0, 1, 1)))
+        assertTrue(plausible("change my ringtone", Target(7, "Sounds and vibration", 0, 0, 1, 1)))
+        assertFalse(plausible("how do I check my battery", Target(2, "Warranty and care", 0, 0, 1, 1)))
+        assertFalse(plausible("how do I check my glass", Target(2, "Class", 0, 0, 1, 1)))
+    }
     @Test fun newHomePageCountsAsChanged() {
         val page1 = setOf("Outlook", "Chrome", "Gemini", "Page 1 of 4", "Page 2 of 4", "Phone", "Messages")
         assertTrue(pageChanged(page1, setOf("Play Store", "Settings", "Calendar", "Camera", "Clock", "Search", "Phone")))

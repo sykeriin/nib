@@ -23,6 +23,8 @@
     <string name="say_going_in_circles">I\'m going in circles. Want to ask %1$s?</string>
     <string name="say_nudge">Still here. %1$s</string>
     <string name="say_show_me">Show me</string>
+    <string name="bubble_mute">Mute Nib\'s voice</string>
+    <string name="bubble_unmute">Turn Nib\'s voice back on</string>
     <string name="say_ask_someone">Ask someone you trust</string>
     <string name="say_stopped">Okay, stopped.</string>
 

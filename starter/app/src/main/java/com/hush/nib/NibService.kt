@@ -72,6 +72,17 @@ class NibService : AccessibilityService() {
         if (!sendsPhotos() || mentionsSecret(text)) null
         else runCatching { cloud.see(prompt, jpegBase64) }.getOrNull()?.takeIf { it.isNotBlank() }
 
+    /**
+     * In cloud mode the phone's model is loaded only when needed. It takes about 2 GB: with less free than that and
+     * some to spare, Android killed Nib mid-question on the S24 FE. Already loaded (phone-model mode) always fits.
+     */
+    private fun phoneModelFits(): Boolean {
+        if (!settings.useCloud) return true
+        val m = android.app.ActivityManager.MemoryInfo().also { getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }
+        return roomForPhoneModel(m.availMem, m.lowMemory)
+            .also { if (debuggable && !it) Log.d(TAG, "Phone model skipped: ${m.availMem shr 20} MB free") }
+    }
+
     private fun modelInstalled() = java.io.File(getExternalFilesDir(null), LocalBrain.MODEL_FILE).exists()
     private lateinit var bubble: Bubble
     private lateinit var stop: StopPanel
@@ -112,9 +123,9 @@ class NibService : AccessibilityService() {
         prices = runCatching { parseSavedPrices(assets.open("prices.json").bufferedReader().readText()) }.getOrDefault(emptyList())
         local = LocalBrain(this)
         cloud = CloudBrain(settings)
-        bubble = Bubble(this)
-        stop = StopPanel(this)
         voice = Voice(this, { settings.voice }, { settings.voiceName }, { settings.hindi })
+        bubble = Bubble(this, settings) { voice.hush() }
+        stop = StopPanel(this)
         ink = InkView(this)
         getSystemService(WindowManager::class.java).addView(
             ink,
@@ -356,19 +367,25 @@ class NibService : AccessibilityService() {
                 thinkingJob?.cancel(); ink.clear()
                 return@launch cantSee(ask, root, basicModel = false)
             }
-            val model = if (runHasSecret) (if (modelInstalled()) local else basic) else brain
+            val model = if (runHasSecret) (if (modelInstalled() && phoneModelFits()) local else basic) else brain
             // Only the kind of failure is logged: the message could hold the key or page text.
             val numberOnly = model !== basic // a number (or scroll / back / say ...) is more reliable than JSON from any model
             // Already tapped this run: not offered again (the prompt alone didn't stop the model going round in circles).
             // shortcut: a button that really must be tapped twice (a second "Next") is hidden too; allow repeats if a flow needs it.
             val choices = targets.filterNot { it.label in tappedLabels }
             val reply = runCatching { model.ask(askPrompt(ask, choices, tappedLabels, forCloud = model === cloud, numberOnly = numberOnly)) }
-                .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}") }.getOrNull()
+                .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}" + if (debuggable) " ${it.message} secret=$runHasSecret" else "") }.getOrNull()
+                .also { if (debuggable && model === cloud && cloud.trail.isNotEmpty()) Log.d(TAG, "Cloud tries: ${cloud.trail}") }
+                // Every cloud model failed: the model on this phone is the last fallback.
+                ?: if (model === cloud && modelInstalled() && phoneModelFits()) runCatching { local.ask(askPrompt(ask, choices, tappedLabels, forCloud = false, numberOnly = true)) }
+                    .onFailure { Log.e(TAG, "Phone model failed too: ${it.javaClass.simpleName}") }.getOrNull() else null
+            // In cloud mode the phone's model is only a fallback: don't keep its 2 GB, or Android kills Nib for memory.
+            if (settings.useCloud) local.unload()
             if (question == null || step != stepToken) return@launch // a newer question or step took over
             thinkingJob?.cancel()
             if (reply == null) { say(text(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
             // Debug builds only: the raw reply, to tell a bad reply from a real "can't see it".
-            if (debuggable) Log.d(TAG, "Model reply: $reply")
+            if (debuggable) Log.d(TAG, "Model reply: $reply" + if (model === cloud) " (${cloud.lastModel.ifEmpty { "phone model" }})" else "")
             var plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
             // First step only: a pick that doesn't relate to the request at all counts as "nothing fits".
             val picked = plan?.strokes?.lastOrNull()?.let { s -> choices.firstOrNull { it.id == s.target } }
@@ -508,6 +525,7 @@ class NibService : AccessibilityService() {
     private val swipeTimeout = Runnable { if (waitingForSwipe) { waitingForSwipe = false; endRun() } }
 
     private fun say(text: String, near: Target?, mood: Mood) {
+        if (debuggable) Log.d(TAG, "Said: $text") // tools/emu/stress.ps1 tells a quiet run from one that answered
         voice.say(text)
         bubble.show(text, near, mood, onClose = ::stopAll)
     }
@@ -620,7 +638,14 @@ class NibService : AccessibilityService() {
 
     private fun stepDone(goal: Target) {
         val ask = question ?: return
-        if (finishesTask(ask, goal, inShade)) finishRun() else nextStep()
+        if (!finishesTask(ask, goal, inShade)) return nextStep()
+        if (!goal.toggle || inShade) return finishRun()
+        // One UI's Wi-Fi row: the name opens its page, only the switch flips. Done only if the row is still here.
+        val step = stepToken
+        handler.postDelayed({
+            if (question != ask || step != stepToken) return@postDelayed
+            if (readScreen().any { it.label == goal.label && it.toggle }) finishRun() else nextStep()
+        }, 600)
     }
 
     private val redraw = Runnable {
