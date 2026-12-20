@@ -35,6 +35,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 — Durva (with Claude Code): website videos
+
+**New demo video and a team video.** `website/`: the "Watch the demo" buttons now link to https://youtu.be/s7lFzlEqbPU; an "Is there a demo?" prompt (also the one on page load) makes the avatar circle it; a team video button (https://youtu.be/vYvEzXMXn0I) is the last thing on the page. Checked in the browser at desktop width.
+
 ### 2026-12-20 (9) — Siddharth (with Claude Code)
 
 **The cloud API key can be built into the APK**, so a fresh install (cloud is the default since (8)) works without typing a 70-character key.

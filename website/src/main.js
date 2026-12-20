@@ -47,6 +47,7 @@ if (drop) root.classList.add("gl");
 
 /* ---------- Nib on this page: number the real buttons, pick one, circle it ---------- */
 const readout = $("#readout"), ASK = {
+  demo: ['.hero a[href*="youtu"]', "Watch this one"],
   deck: ['.hero a[href*="presentation"]', "Tap this one"],
   inside: ['nav a[href="#inside"]', "It’s in here"],
   git: ["nav .nav-git", "Tap this one"],
@@ -100,7 +101,7 @@ function askPage(key) {
 $$("[data-ask]").forEach((b) => b.addEventListener("click", () => askPage(b.dataset.ask)));
 addEventListener("click", (e) => { if (pointing && !e.target.closest("[data-ask]")) clearGuide(); });
 addEventListener("resize", clearGuide);
-if (!reduced) setTimeout(() => { if (scrollY < 40 && !pointing && !document.activeElement?.closest?.("#ask")) askPage("deck"); }, 1800);
+if (!reduced) setTimeout(() => { if (scrollY < 40 && !pointing && !document.activeElement?.closest?.("#ask")) askPage("demo"); }, 1800);
 
 /* ---------- The wall of text: every word falls except three ---------- */
 const wall = $("#wall"), wallStage = $(".stage", wall), wallInk = $(".ink", wall), three = $$(".three h2 span", wall), threeLead = $(".three .lead", wall), wallSpot = $(".wall-spot", wall);
