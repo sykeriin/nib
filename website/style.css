@@ -263,3 +263,5 @@ textarea:focus{outline:3px solid var(--blue);outline-offset:0}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
 }
+
+@media (max-width:480px){header nav a{white-space:nowrap;font-size:16px}header nav{gap:2px}}

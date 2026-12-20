@@ -35,6 +35,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 — Durva (with Claude Code): website on phones
+
+`website/style.css`: the menu links no longer wrap on narrow screens. Checked at 375x812 in the browser: no sideways scrolling, demo pointer and footer fit. Not tried on a real phone.
+
 ### 2026-12-20 — Durva (with Claude Code): app download removed
 
 **Took the "Get the Android app" button off the website.** The APK may carry the built-in cloud key. Checked the Drive link is no longer in `website/index.html`.
