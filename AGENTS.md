@@ -35,6 +35,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 — Durva (with Claude Code): app download removed
+
+**Took the "Get the Android app" button off the website.** The APK may carry the built-in cloud key. Checked the Drive link is no longer in `website/index.html`.
+
 ### 2026-12-20 — Durva (with Claude Code): app download on the website
 
 **Added a "Get the Android app" button** next to both demo buttons, linking to the APK on Drive (`nib-0.2-release.apk`). Built the site and checked the button is in the page; the APK itself was not downloaded or tested.
