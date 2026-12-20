@@ -83,7 +83,7 @@ class NibService : AccessibilityService() {
             .also { if (debuggable && !it) Log.d(TAG, "Phone model skipped: ${m.availMem shr 20} MB free") }
     }
 
-    private fun modelInstalled() = java.io.File(getExternalFilesDir(null), LocalBrain.MODEL_FILE).exists()
+    private fun modelInstalled() = ModelDownload.installed(this)
     private lateinit var bubble: Bubble
     private lateinit var stop: StopPanel
     private lateinit var voice: Voice

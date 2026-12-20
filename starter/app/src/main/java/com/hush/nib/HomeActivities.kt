@@ -113,13 +113,45 @@ private fun Context.modeText(): Int {
     val s = Settings(this)
     return when {
         s.useCloud -> R.string.mode_cloud
-        java.io.File(getExternalFilesDir(null), LocalBrain.MODEL_FILE).exists() -> R.string.mode_local
+        ModelDownload.installed(this) -> R.string.mode_local
         else -> R.string.mode_basic
     }
 }
 
 /** The app's front door: is Nib on, how to ask, and the things you can do inside the app itself. */
 class HomeActivity : Activity() {
+    private val ticker = android.os.Handler(android.os.Looper.getMainLooper()) // not "handler": inside a View.apply that is the view's own, null until attached
+    private var progress: TextView? = null
+    // While the model downloads, update its percentage every 2 s; redraw the screen once it is done or stops.
+    private val tick = object : Runnable {
+        override fun run() {
+            val s = ModelDownload.state(this@HomeActivity)
+            if (s is ModelDownload.Running) { progress?.text = getString(R.string.model_dl_running, s.percent); ticker.postDelayed(this, 2000) }
+            else render()
+        }
+    }
+
+    override fun onPause() { super.onPause(); ticker.removeCallbacks(tick) }
+
+    /** Offers the phone's model when it is missing: Nib is in Basic mode (or has no fallback for the cloud) until it arrives. */
+    private fun brainCard(state: ModelDownload.State): View {
+        progress = null
+        val running = state is ModelDownload.Running
+        return card(
+            TextView(this).apply { text = getString(R.string.model_dl_title); style(20f, 700, head = true) },
+            bodyText(when (state) {
+                is ModelDownload.Running -> getString(R.string.model_dl_running, state.percent)
+                ModelDownload.Failed -> getString(R.string.model_dl_failed)
+                else -> getString(R.string.model_dl_body)
+            }, grey = true).also { if (running) progress = it },
+        ).apply {
+            if (running) ticker.postDelayed(tick, 2000)
+            else addView(bigButton(getString(if (state == ModelDownload.Failed) R.string.model_dl_retry else R.string.model_dl_start)) {
+                ModelDownload.start(this@HomeActivity); render()
+            })
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!Settings(this).welcomed) startActivity(Intent(this, OnboardingActivity::class.java))
@@ -133,6 +165,7 @@ class HomeActivity : Activity() {
     }
 
     private fun render() {
+        ticker.removeCallbacks(tick)
         val on = nibEnabled()
         val top = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -183,6 +216,7 @@ class HomeActivity : Activity() {
             row(tiles[0], tiles[1]), row(tiles[2], tiles[3]),
             demos,
         )
+        ModelDownload.state(this).let { if (it != ModelDownload.Installed) home.addView(brainCard(it), 6) } // under the mode line
         if (Diagnostics.hasProblem(this)) home.addView(card(
             TextView(this).apply { text = getString(R.string.crash_title); style(20f, 700, head = true) },
             bodyText(getString(R.string.crash_body), grey = true),

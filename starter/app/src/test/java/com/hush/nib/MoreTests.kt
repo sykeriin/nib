@@ -239,6 +239,12 @@ class QuickPickTest {
         assertFalse(roomForPhoneModel(6L shl 30, lowMemory = true))
         assertTrue(roomForPhoneModel(4L shl 30, lowMemory = false))
     }
+    @Test fun downloadPercent() {
+        assertEquals(0, percent(0, ModelDownload.SIZE))
+        assertEquals(50, percent(ModelDownload.SIZE / 2, ModelDownload.SIZE))
+        assertEquals(100, percent(ModelDownload.SIZE, ModelDownload.SIZE))
+        assertEquals(0, percent(5, 0)) // size not known yet
+    }
     @Test fun kholDoMeansOpen() = assertTrue("open" in plainEnglish("camera khol do").split(" "))
     @Test fun pluralNamesStillFit() { // found on the S24 FE: right picks were thrown out over a plural
         assertTrue(plausible("where are my notification settings", Target(8, "Notifications", 0, 0, 1, 1)))

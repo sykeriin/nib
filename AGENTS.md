@@ -35,6 +35,18 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (6) — Siddharth (with Claude Code)
+
+**A fresh install can now get the phone model itself.** Before, the only way was `adb push`, so a new phone was stuck in Basic mode.
+- `ModelDownload.kt`: when the model is missing, Home shows a "Give Nib its brain" card with a Download (1.9 GB) button. It uses Android's DownloadManager: Wi-Fi only, keeps going with the app closed, resumes after drops, shows a notification when done.
+- The file comes from ggml-org/SmolLM3-3B-GGUF, pinned to one commit. It downloads as `SmolLM3-Q4_K_M.gguf.part` and is renamed only when Android says it finished and the size is exactly 1,915,305,312 bytes, so Nib never loads half a model. A wrong size deletes it and the card says "Try again".
+- `NibService.modelInstalled()` and the Home mode line both go through `ModelDownload.installed()`, which also finishes a download that completed while Nib was closed. The model is loaded on the first question after that.
+- The card shows the percentage, updated every 2 s.
+
+**Crash fix (old, in `Ui.kt` `style()`): Home crashed on open on Android 16 API 36.1** (our emulator image). `fontVariationSettings = null` throws UnsupportedOperationException there. It now sets a throwaway weight first instead of null. Our S24 FE (API 37.0) never hit it.
+
+**Tested:** unit tests. Emulator: uninstalled Nib (no model, no settings), went through welcome to Home, saw the card, started the download, the percentage went up, no crashes, Nib stayed in Basic mode while it ran. The emulator downloads at only ~0.4 MB/s, so the finish (rename, model loads) is being tested on the S24 FE instead: see the next entry if it found anything.
+
 ### 2026-12-20 (5) — Siddharth (with Claude Code)
 
 **Cloud model: Haiku 5.5 first, then five fallbacks.** Brain.kt `CLOUD_FALLBACKS`: Gemma 4 26B → DeepSeek V4 Flash → Nemotron 3.5 Lightning (free) → `openrouter/free`, then the model on the phone.

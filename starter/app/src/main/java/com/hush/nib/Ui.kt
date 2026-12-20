@@ -50,7 +50,8 @@ private fun Context.pressable(fill: Int, radiusDp: Int, stroke: Int? = null) =
 /** Gabarito for headings, Onest for everything else. Both are variable fonts, so weight is set on the axis. */
 fun TextView.style(sp: Float, weight: Int = 400, color: Int = Palette.INK, head: Boolean = false) {
     typeface = context.resources.getFont(if (head) R.font.gabarito else R.font.onest)
-    fontVariationSettings = null // otherwise the same value is skipped after the typeface is replaced
+    // A throwaway value first: the same value is skipped after the typeface is replaced, and null crashed on Android 16 (API 36.1).
+    fontVariationSettings = "'wght' ${weight + 1}"
     fontVariationSettings = "'wght' $weight"
     setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
     setTextColor(color)

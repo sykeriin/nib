@@ -21,6 +21,11 @@ class Settings(context: Context) {
     var welcomed: Boolean
         get() = p.getBoolean("welcomed", false)
         set(v) { p.edit().putBoolean("welcomed", v).apply() }
+    /** Android's id for the model download in progress, 0 when there is none. */
+    var modelDownload: Long
+        get() = p.getLong("modelDownload", 0)
+        set(v) { p.edit().putLong("modelDownload", v).apply() }
+
     var crashSeenAt: Long
         get() = p.getLong("crashSeenAt", 0)
         set(v) { p.edit().putLong("crashSeenAt", v).apply() }
