@@ -35,6 +35,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (3) — Durva (with Claude Code)
+
+**Website: demo video.** `website/index.html`: a "Watch the demo" button (https://youtu.be/PCO4dHSnhf0) at the top and in the closing section. Checked in the browser at desktop width: both links present, no overflow.
+
 ### 2026-12-20 (2) — Durva (with Claude Code)
 
 **Three bugs found while filming the demo.** Tested on an API 36 emulator with the laptop model; not on a phone.
