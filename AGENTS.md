@@ -35,6 +35,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (4) — Durva (with Claude Code)
+
+**Demo video in the repo:** `demo/nib-demo-phone.mp4` (1:44, male voiceover, new music). A compressed copy of the 75 MB original, which stays off GitHub. Filmed on an emulator with typed questions and a laptop model. Frames and loudness checked. The website's YouTube link was added before this cut was finished, so it likely shows the first one: upload this one and update the link.
+
 ### 2026-12-20 (3) — Durva (with Claude Code)
 
 **Website: demo video.** `website/index.html`: a "Watch the demo" button (https://youtu.be/PCO4dHSnhf0) at the top and in the closing section. Checked in the browser at desktop width: both links present, no overflow.
