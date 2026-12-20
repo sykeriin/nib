@@ -35,6 +35,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 — Durva (with Claude Code): app download on the website
+
+**Added a "Get the Android app" button** next to both demo buttons, linking to the APK on Drive (`nib-0.2-release.apk`). Built the site and checked the button is in the page; the APK itself was not downloaded or tested.
+
 ### 2026-12-20 (10) — Siddharth (with Claude Code)
 
 **The built-in cloud key is now encrypted in the APK.** `build.gradle.kts` encrypts `nib.cloudKey` with a fresh random one-time pad each build (`BuildConfig.CLOUD_KEY_A` = key XOR pad, `CLOUD_KEY_B` = pad); `Settings.kt builtInKey` decrypts it at run time.
