@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="say_listening">सुन रहा हूँ…</string>
+    <string name="say_thinking">देख रहा हूँ…</string>
+    <string name="say_done">हो गया!</string>
+    <string name="say_cant_see">यह मुझे इस स्क्रीन पर नहीं दिख रहा।</string>
+    <string name="say_scroll_down">शायद नीचे है। नीचे स्क्रॉल करें, मैं फिर देखूँगा।</string>
+    <string name="say_go_back">पीछे जाएँ, मैं फिर देखूँगा।</string>
+    <string name="say_swipe_up">सारे ऐप देखने के लिए ऊपर स्वाइप करें</string>
+    <string name="say_swipe_down">स्क्रीन के ऊपर दाईं ओर से नीचे स्वाइप करें</string>
+    <string name="say_search_apps">Search दबाकर ऐप का नाम लिखें</string>
+    <string name="say_hi">नमस्ते! बताइए, क्या करना है?</string>
+    <string name="say_thanks">आपका स्वागत है!</string>
+    <string name="say_about">मैं निब हूँ। बताइए क्या करना है, मैं दिखाऊँगा कि कहाँ दबाना है।</string>
+    <string name="say_didnt_hear">सुनाई नहीं दिया। फिर से बोलिए।</string>
+    <string name="say_do_it">आप कर दो</string>
+    <string name="say_your_tap">इसे आप ही दबाइए। भेजना, पैसे देना या मिटाना मैं नहीं करता।</string>
+    <string name="say_couldnt_tap">मैं दबा नहीं पाया। गोले वाली जगह आप दबाइए।</string>
+    <string name="say_nothing_to_do">पहले बताइए क्या करना है।</string>
+    <string name="say_did_that_work">लगता है हो गया। क्या काम हुआ?</string>
+    <string name="say_yes_done">हाँ, हो गया</string>
+    <string name="say_tap_this">%1$s पर दबाइए</string>
+    <string name="say_cloud_failed">मॉडल से जवाब नहीं मिला।</string>
+    <string name="say_no_model">मॉडल तैयार नहीं है।</string>
+    <string name="say_not_sure_tap">शायद आप पहुँच गए हैं। गोला सही लगे तो आप दबाइए।</string>
+</resources>

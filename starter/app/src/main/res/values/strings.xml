@@ -209,4 +209,16 @@
     <string name="home_memory_sub_short">What Nib remembers.</string>
     <string name="home_guide_short">How Nib works</string>
     <string name="home_guide_sub_short">A quick tour.</string>
+    <string name="say_do_it">Do it for me</string>
+    <string name="say_your_tap">This one is yours to tap. I never send, pay or delete for you.</string>
+    <string name="say_couldnt_tap">I couldn\'t tap it. Please tap the circle.</string>
+    <string name="say_nothing_to_do">Ask me what you want first, then I can do it.</string>
+    <string name="say_did_that_work">I think that did it. Did it work?</string>
+    <string name="say_yes_done">Yes, done</string>
+    <string name="say_tap_this">Tap %1$s</string>
+    <string name="setup_hindi">I speak Hindi or Hinglish</string>
+    <string name="setup_send_photo">Let the camera send the photo to my cloud or laptop model</string>
+    <string name="look_note_photo">The photo was sent to your model. Nib can be wrong: take care with heat, electricity and sharp things.</string>
+    <string name="stop_need_finger">Add a fingerprint in your phone\'s settings to save a bank.</string>
+    <string name="say_not_sure_tap">You may be there already. If the circle looks right, tap it yourself.</string>
 </resources>

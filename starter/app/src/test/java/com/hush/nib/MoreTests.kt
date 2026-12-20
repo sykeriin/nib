@@ -356,3 +356,40 @@ class LookTests {
     @org.junit.Test fun tutorialsLoseBareDomains() = org.junit.Assert.assertFalse(cleanTutorial("1. Go to evil-shop.com/pay now").contains("evil-shop"))
     @org.junit.Test fun tutorialsAreCapped() = org.junit.Assert.assertTrue(cleanTutorial("a".repeat(5000)).length <= 900)
 }
+
+class DoItAndHindiTests {
+    @org.junit.Test fun everydayWordsFindTheRightApp() {
+        fun t(label: String) = Target(1, label, 0, 0, 10, 10)
+        org.junit.Assert.assertTrue(plausible("how do I set an alarm", t("Clock")))
+        org.junit.Assert.assertTrue(plausible("how do I add two numbers", t("Calculator")))
+        org.junit.Assert.assertTrue(plausible("how do I see the software version", t("About tablet")))
+    }
+    @org.junit.Test fun riskyButtonsStayTheirs() {
+        for (label in listOf("Send", "Pay now", "Delete", "Allow", "Confirm order", "Uninstall", "Sign out", "Call", "भेजें"))
+            org.junit.Assert.assertTrue(label, needsTheirTap(label, "", "com.example", false))
+        org.junit.Assert.assertTrue(needsTheirTap("Next", "", "com.google.android.permissioncontroller", false))
+        org.junit.Assert.assertTrue(needsTheirTap("Next", "", "com.mybank.app", false))
+        org.junit.Assert.assertTrue(needsTheirTap("Next", "", "com.example", true))
+    }
+    @org.junit.Test fun buttonsNibCannotReadStayTheirs() =
+        org.junit.Assert.assertTrue(needsTheirTap("அனுப்பு", "", "com.example", false))
+    @org.junit.Test fun ordinaryButtonsCanBeTapped() {
+        for (label in listOf("Wi-Fi", "Display & brightness", "Settings", "Bluetooth", "Share", "Next"))
+            org.junit.Assert.assertFalse(label, needsTheirTap(label, "", "com.android.settings", false))
+    }
+    @org.junit.Test fun askingNibToDoIt() {
+        org.junit.Assert.assertTrue(wantsNibToDoIt("turn on wifi for me"))
+        org.junit.Assert.assertTrue(wantsNibToDoIt("wifi chalu kar do"))
+        org.junit.Assert.assertFalse(wantsNibToDoIt("how do I turn on wifi"))
+        org.junit.Assert.assertEquals("", withoutDoIt("do it for me"))
+        org.junit.Assert.assertEquals("turn on wifi", withoutDoIt("turn on wifi for me"))
+    }
+    @org.junit.Test fun hinglishAndHindiBecomeEnglishWords() {
+        org.junit.Assert.assertEquals("wifi turn on", plainEnglish("wifi chalu kaise karu"))
+        org.junit.Assert.assertEquals("photo send", plainEnglish("photo kaise bhejo"))
+        org.junit.Assert.assertEquals("wifi turn on", plainEnglish("वाईफाई कैसे चालू करें"))
+        org.junit.Assert.assertEquals("hello", plainEnglish("नमस्ते"))
+    }
+    @org.junit.Test fun englishIsLeftAlone() =
+        org.junit.Assert.assertEquals("how do I open the band app", plainEnglish("how do I open the band app"))
+}

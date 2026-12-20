@@ -54,6 +54,12 @@ class Settings(context: Context) {
     var onlineSpeech: Boolean
         get() = p.getBoolean("onlineSpeech", false)
         set(v) { p.edit().putBoolean("onlineSpeech", v).apply() }
+    var hindi: Boolean
+        get() = p.getBoolean("hindi", false)
+        set(v) { p.edit().putBoolean("hindi", v).apply() }
+    var sendPhoto: Boolean
+        get() = p.getBoolean("sendPhoto", false)
+        set(v) { p.edit().putBoolean("sendPhoto", v).apply() }
     var floatingButton: Boolean
         get() = p.getBoolean("floating", false)
         set(v) { p.edit().putBoolean("floating", v).apply() }

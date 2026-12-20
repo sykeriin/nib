@@ -61,6 +61,17 @@ class NibService : AccessibilityService() {
 
     fun usingCloud() = settings.useCloud
 
+    /** True when the camera may send the photo itself: switched on, and a cloud or laptop model is in use. */
+    fun sendsPhotos() = settings.useCloud && settings.sendPhoto
+
+    /**
+     * The same help, from a model that can see the photo. Returns null when the photo must not or could not go:
+     * not switched on, the page asks for a code or PIN, or the model can't take pictures.
+     */
+    suspend fun see(prompt: String, text: String, jpegBase64: String): String? =
+        if (!sendsPhotos() || mentionsSecret(text)) null
+        else runCatching { cloud.see(prompt, jpegBase64) }.getOrNull()?.takeIf { it.isNotBlank() }
+
     private fun modelInstalled() = java.io.File(getExternalFilesDir(null), LocalBrain.MODEL_FILE).exists()
     private lateinit var bubble: Bubble
     private lateinit var stop: StopPanel
@@ -103,7 +114,7 @@ class NibService : AccessibilityService() {
         cloud = CloudBrain(settings)
         bubble = Bubble(this)
         stop = StopPanel(this)
-        voice = Voice(this, { settings.voice }, { settings.voiceName })
+        voice = Voice(this, { settings.voice }, { settings.voiceName }, { settings.hindi })
         ink = InkView(this)
         getSystemService(WindowManager::class.java).addView(
             ink,
@@ -162,7 +173,7 @@ class NibService : AccessibilityService() {
     // ---- Asking ----
     fun listen() {
         voice.hush() // Nib never talks over you
-        bubble.show(getString(R.string.say_listening), null, Mood.LISTENING, onClose = ::stopAll)
+        bubble.show(text(R.string.say_listening), null, Mood.LISTENING, onClose = ::stopAll)
         // SINGLE_TOP: a hold while it's still open reaches it (onNewIntent) instead of only bringing it to the front.
         startActivity(Intent(this, ListenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION))
     }
@@ -173,19 +184,81 @@ class NibService : AccessibilityService() {
     fun onPartialSpeech(text: String) = bubble.show(text, null, Mood.LISTENING, onClose = ::stopAll)
 
     fun onDidntHear(errorCode: Int = 0) {
-        bubble.show(if (errorCode == 0) getString(R.string.say_didnt_hear) else getString(R.string.say_speech_error, errorCode), null, Mood.NOT_SURE, onClose = ::stopAll)
+        bubble.show(if (errorCode == 0) text(R.string.say_didnt_hear) else text(R.string.say_speech_error, errorCode), null, Mood.NOT_SURE, onClose = ::stopAll)
         handler.postDelayed({ if (question == null) bubble.hide() }, 4000)
     }
 
-    fun onQuestion(text: String) = when {
-        smallTalk(text) != null -> chat(smallTalk(text)!!)
-        isPriceQuestion(text) -> checkPrice(text)
-        else -> start(text)
+    fun onQuestion(text: String) {
+        val wantsDoing = wantsNibToDoIt(text)
+        val asked = plainEnglish(if (wantsDoing) withoutDoIt(text) else text)
+        // "Do it" while Nib is pointing at something: tap that.
+        if (wantsDoing && asked.isBlank()) return doIt()
+        when {
+            smallTalk(asked) != null -> chat(smallTalk(asked)!!)
+            isPriceQuestion(asked) -> checkPrice(asked)
+            else -> { start(asked); doing = wantsDoing }
+        }
+    }
+
+    // ---- "Do it for me": Nib taps each step, except anything that spends, sends, deletes or grants. ----
+    private var doing = false
+    private val tapGoal = Runnable { tapForThem() }
+
+    fun doIt() {
+        if (waitingFor == null) return say(text(R.string.say_nothing_to_do), null, Mood.NOT_SURE)
+        doing = true
+        handler.removeCallbacks(tapGoal); tapForThem()
+    }
+
+    private fun tapForThem() {
+        val goal = waitingFor ?: return
+        if (!doing || question == null) return
+        // The screen may have changed since Nib circled it, so judge what is there now, not what was read earlier.
+        val roots = screenRoots()
+        val nodes = mutableListOf<AccessibilityNodeInfo>()
+        val live = readScreen(roots, nodes)
+        val i = live.indexOfFirst { it.label == goal.label && it.left == goal.left && it.top == goal.top && it.right == goal.right && it.bottom == goal.bottom }
+        if (i < 0) {
+            doing = false
+            return say(text(R.string.say_couldnt_tap), goal, Mood.WAITING)
+        }
+        // Only tap what clearly belongs to the request: past the goal, a model will happily keep picking things.
+        if (!plausible(question.orEmpty(), live[i])) {
+            doing = false
+            return say(text(R.string.say_not_sure_tap), goal, Mood.WAITING)
+        }
+        val secret = runHasSecret || mentionsSecret(roots.flatMap { readText(it).map { t -> t.text } + hints(it) }.joinToString("\n"))
+        if (needsTheirTap(live[i].label, live[i].detail, nodes[i].packageName?.toString().orEmpty(), secret)) {
+            doing = false // the ink stays: it's their tap now
+            return say(text(R.string.say_your_tap), goal, Mood.WAITING)
+        }
+        if (!nodes[i].performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            doing = false
+            say(text(R.string.say_couldnt_tap), goal, Mood.WAITING)
+        } else if (debuggable) Log.d(TAG, "Tapped for them: ${goal.label}")
+        // The tap comes back as a click or window event, which moves the run on as their own tap would.
+    }
+
+    /** A model saying "done" isn't proof: ask, and only a yes counts. */
+    private fun askDone() {
+        ink.clear(); waitingFor = null; doing = false
+        if (debuggable) Log.d(TAG, "Asking if done")
+        voice.say(text(R.string.say_did_that_work))
+        bubble.show(text(R.string.say_did_that_work), null, Mood.WAITING, text(R.string.say_yes_done), { finishRun() }, ::stopAll)
+        val asked = stepToken
+        handler.postDelayed({ if (stepToken == asked && waitingFor == null && question != null) endRun() }, 30_000)
+    }
+
+    /** Nib's own lines in Hindi when Hindi is switched on. */
+    private fun text(id: Int, vararg args: Any): String {
+        val from = if (!settings.hindi) this else createConfigurationContext(
+            android.content.res.Configuration(resources.configuration).apply { setLocale(java.util.Locale("hi", "IN")) })
+        return from.getString(id, *args)
     }
 
     private fun chat(kind: Chat) {
         stopAll()
-        say(getString(when (kind) { Chat.HELLO -> R.string.say_hi; Chat.THANKS -> R.string.say_thanks; Chat.ABOUT -> R.string.say_about }), null, Mood.DONE)
+        say(text(when (kind) { Chat.HELLO -> R.string.say_hi; Chat.THANKS -> R.string.say_thanks; Chat.ABOUT -> R.string.say_about }), null, Mood.DONE)
         handler.postDelayed({ if (question == null) bubble.hide() }, 6000)
     }
 
@@ -195,9 +268,9 @@ class NibService : AccessibilityService() {
     private val afterMove = Runnable { if (waitingMove && question != null) { waitingMove = false; nextStep() } }
 
     private fun hintMove(kind: String) {
-        if (++moveHints > 3) { say(getString(R.string.say_cant_see), null, Mood.NOT_SURE); return endRun() }
+        if (++moveHints > 3) { say(text(R.string.say_cant_see), null, Mood.NOT_SURE); return endRun() }
         waitingMove = true
-        say(getString(if (kind == "scroll") R.string.say_scroll_down else R.string.say_go_back), null, Mood.WAITING)
+        say(text(if (kind == "scroll") R.string.say_scroll_down else R.string.say_go_back), null, Mood.WAITING)
     }
 
     private fun homePackage(): String? = runCatching {
@@ -220,6 +293,7 @@ class NibService : AccessibilityService() {
 
     fun start(text: String) {
         stopAll()
+        doing = false
         question = text
         skill = skillFor(text)
         stepsLeft = 6
@@ -235,13 +309,13 @@ class NibService : AccessibilityService() {
         val ask = question ?: return
         if (replan) stepsLeft++
         if (stepsLeft-- <= 0) {
-            say(getString(R.string.say_going_in_circles, settings.trustedLabel), null, Mood.NOT_SURE)
+            say(text(R.string.say_going_in_circles, settings.trustedLabel), null, Mood.NOT_SURE)
             return endRun()
         }
         nudged = false
         thinkingJob?.cancel()
         // The drop only shows "thinking" if it takes more than half a second.
-        thinkingJob = scope.launch { kotlinx.coroutines.delay(500); bubble.show(getString(R.string.say_thinking), null, Mood.THINKING, onClose = ::stopAll) }
+        thinkingJob = scope.launch { kotlinx.coroutines.delay(500); bubble.show(text(R.string.say_thinking), null, Mood.THINKING, onClose = ::stopAll) }
         val step = ++stepToken
         scope.launch {
             // One look at the screen, used for both the list and the privacy check.
@@ -278,7 +352,7 @@ class NibService : AccessibilityService() {
                 .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}") }.getOrNull()
             if (question == null || step != stepToken) return@launch // a newer question or step took over
             thinkingJob?.cancel()
-            if (reply == null) { say(getString(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
+            if (reply == null) { say(text(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
             // Debug builds only: the raw reply, to tell a bad reply from a real "can't see it".
             if (debuggable) Log.d(TAG, "Model reply: $reply")
             var plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
@@ -300,7 +374,7 @@ class NibService : AccessibilityService() {
                     if (move.isNotEmpty()) return@launch hintMove(move)
                     cantSee(ask, root, basicModel = model === basic)
                 }
-                plan.done -> finishRun()
+                plan.done -> askDone()
                 else -> present(plan, targets)
             }
         }
@@ -316,7 +390,18 @@ class NibService : AccessibilityService() {
         currentPlan = plan
         // Fading help is for a task they've done before. "Other" lumps every new question together, so it always draws at once.
         val help = if (skill == Skill.OTHER) Help.DRAW else helpFor(memory.guidedGoes(skill.key))
-        val draw = { ink.show(plan, targets); say(plan.say, goal, Mood.WAITING) ; Unit }
+        // Nib writes the words itself, so in Hindi they can simply be Hindi.
+        val words = if (settings.hindi) text(R.string.say_tap_this, goal.label.take(40)) else plan.say
+        val draw = {
+            ink.show(plan, targets)
+            voice.say(words)
+            bubble.show(words, goal, Mood.WAITING, if (doing) null else text(R.string.say_do_it), if (doing) null else ::doIt, ::stopAll)
+        }
+        if (doing) { // show the circle for a moment, so they see what is about to be tapped
+            draw()
+            handler.removeCallbacks(tapGoal); handler.postDelayed(tapGoal, 1400)
+            return
+        }
         when (help) {
             Help.DRAW -> draw()
             Help.HINT_THEN_DRAW -> {
@@ -326,7 +411,7 @@ class NibService : AccessibilityService() {
             }
             Help.WORDS_ONLY -> {
                 voice.say(plan.say)
-                bubble.show(plan.say, goal, Mood.WAITING, getString(R.string.say_show_me), { draw() }, ::stopAll)
+                bubble.show(plan.say, goal, Mood.WAITING, text(R.string.say_show_me), { draw() }, ::stopAll)
             }
         }
         handler.removeCallbacks(nudge)
@@ -346,7 +431,7 @@ class NibService : AccessibilityService() {
         val home = homePackage()
         if (debuggable) Log.d(TAG, "Can't see: home=$home screen=${root?.packageName}") // for tools/emu scripts
         if (inShade && wantsQuickPanel(ask)) { // the notifications half: the Quick panel opens from the right
-            say(getString(R.string.say_swipe_down), null, Mood.WAITING)
+            say(text(R.string.say_swipe_down), null, Mood.WAITING)
             waitingForSwipe = true
             handler.removeCallbacks(swipeTimeout); handler.postDelayed(swipeTimeout, 30_000)
             return
@@ -356,8 +441,8 @@ class NibService : AccessibilityService() {
             // they're inside a folder: say go back (the app list then shows its search box).
             val targets = rankTargets(readScreen(), ask)
             val search = targets.firstOrNull { "search" in it.label.lowercase() }
-            if (search != null) return present(Plan(getString(R.string.say_search_apps), listOf(Stroke(Ink.CIRCLE, search.id))), targets)
-            say(getString(R.string.say_go_back), null, Mood.WAITING)
+            if (search != null) return present(Plan(text(R.string.say_search_apps), listOf(Stroke(Ink.CIRCLE, search.id))), targets)
+            say(text(R.string.say_go_back), null, Mood.WAITING)
             waitingForSwipe = true
             handler.removeCallbacks(swipeTimeout); handler.postDelayed(swipeTimeout, 30_000)
             return
@@ -368,13 +453,13 @@ class NibService : AccessibilityService() {
             // "Swipe up" starts at the bottom, where the bubble would sit and swallow the swipe: put that one near the top.
             val dm = resources.displayMetrics
             val top = if (down) null else Target(-1, "", 0, 0, dm.widthPixels, dm.heightPixels / 10)
-            say(getString(if (down) R.string.say_swipe_down else R.string.say_swipe_up), top, Mood.WAITING)
+            say(text(if (down) R.string.say_swipe_down else R.string.say_swipe_up), top, Mood.WAITING)
             waitingForSwipe = true
             handler.removeCallbacks(swipeTimeout)
             handler.postDelayed(swipeTimeout, 30_000)
             return
         }
-        say(getString(if (basicModel) R.string.say_basic_cant else R.string.say_cant_see), null, Mood.NOT_SURE)
+        say(text(if (basicModel) R.string.say_basic_cant else R.string.say_cant_see), null, Mood.NOT_SURE)
         endRun()
     }
 
@@ -418,11 +503,12 @@ class NibService : AccessibilityService() {
         ink.clear()
         waitingFor = null
         memory.add(skill.sentence(settings.trustedName.ifBlank { "someone" }), skill.key)
-        say(getString(R.string.say_done), null, Mood.DONE)
+        say(text(R.string.say_done), null, Mood.DONE)
         endRun()
     }
 
     private fun endRun() {
+        doing = false; handler.removeCallbacks(tapGoal)
         question = null
         waitingForSwipe = false
         waitingFor = null
@@ -435,6 +521,7 @@ class NibService : AccessibilityService() {
     fun stopAll() {
         ListenActivity.open?.stop()
         waitingMove = false; handler.removeCallbacks(afterMove)
+        doing = false; handler.removeCallbacks(tapGoal)
         thinkingJob?.cancel()
         handler.removeCallbacks(nudge)
         question = null
@@ -545,7 +632,7 @@ class NibService : AccessibilityService() {
         return listOf(active) + others
     }
 
-    private fun readScreen(roots: List<AccessibilityNodeInfo> = screenRoots()): List<Target> {
+    private fun readScreen(roots: List<AccessibilityNodeInfo> = screenRoots(), nodes: MutableList<AccessibilityNodeInfo>? = null): List<Target> {
         val found = mutableListOf<Target>()
         // What someone has typed in a box is never read: a box is named by its hint.
         fun name(node: AccessibilityNodeInfo): String? {
@@ -573,6 +660,7 @@ class NibService : AccessibilityService() {
             if (!node.isVisibleToUser) return
             if (node.isClickable && !node.isPassword) name(node)?.let { label ->
                 val r = Rect().also(node::getBoundsInScreen)
+                nodes?.add(node) // same order as the targets
                 found += Target(found.size + 1, label.take(200), r.left, r.top, r.right, r.bottom, detail(node, label), hasSwitch(node))
             }
             for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
@@ -663,10 +751,15 @@ class NibService : AccessibilityService() {
         if (key == currentKey) return
         if (isMessaging(currentKey)) leftMessagingAt = System.currentTimeMillis()
         currentKey = key
+        if (allowedKey != key) allowedKey = null // "continue" covers this visit only, not the next time
         // Leaving the page by Home, Back to another app, or a call closes the red panel.
         if (stop.isShowing && stopKey != null && !key.startsWith(stopKey!!.substringBefore('|'))) { stop.hide(); stopKey = null }
         lastGuardHash = 0
+        // A still page may never send a "content changed": look once it has settled.
+        handler.removeCallbacks(guardAgain); handler.postDelayed(guardAgain, 700)
     }
+
+    private val guardAgain = Runnable { watchPage() }
 
     private fun isMessaging(key: String): Boolean {
         val pkg = key.substringBefore('|'); val cls = key.substringAfter('|')
@@ -681,7 +774,8 @@ class NibService : AccessibilityService() {
         val pkg = root.packageName?.toString() ?: return
         if (pkg in SKIP_GUARD) return
         if (allowedKey == currentKey) return // she chose to continue on this page
-        val texts = readText(root).joinToString("\n") { it.text }
+        // Box hints too: a code box often says "Enter OTP" only as its hint, which the page text doesn't include.
+        val texts = (readText(root).map { it.text } + hints(root)).joinToString("\n")
         val hash = texts.hashCode()
         if (hash == lastGuardHash) return
         lastGuardHash = hash
@@ -710,6 +804,7 @@ class NibService : AccessibilityService() {
             onRealBank = {
                 // Saving a site needs the fingerprint too, so a scammer can't whitelist their own page.
                 if (finger) { pendingSave = true; startActivity(Intent(this, BiometricActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                else android.widget.Toast.makeText(this, R.string.stop_need_finger, android.widget.Toast.LENGTH_LONG).show()
             },
         ))
         textTrusted(getString(R.string.text_leo_paused, owner()))

@@ -163,17 +163,28 @@ class CameraActivity : androidx.fragment.app.FragmentActivity() {
         if (service == null) return show(bmp, getString(R.string.look_need_nib), labels, ask)
         scope.launch {
             val prompt = lookPrompt(labels, neutralise(redact(printed)).take(300), neutralise(redact(ask)).take(200))
-            val reply = runCatching { service.tell(prompt, printed + " " + ask) }
+            // With "send the photo" on, a model that can see gets it; otherwise, or if that fails, words only.
+            val seen = service.see(prompt, printed + " " + ask, jpeg(bmp))
+            val reply = if (seen != null) Result.success(seen) else runCatching { service.tell(prompt, printed + " " + ask) }
             val text = reply.getOrNull()?.let(::cleanTutorial).orEmpty()
             show(bmp, when {
                 reply.isFailure -> getString(R.string.look_failed)
                 text.isBlank() -> getString(R.string.look_no_model)
                 else -> text
-            }, labels, ask, answered = text.isNotBlank())
+            }, labels, ask, answered = text.isNotBlank(), photoSent = seen != null)
         }
     }
 
-    private fun show(bmp: Bitmap, text: String, labels: List<String>, ask: String, answered: Boolean = false) {
+    /** The photo, shrunk to what a model needs, as the text a request can carry. */
+    private fun jpeg(full: Bitmap): String {
+        val scale = 768f / maxOf(full.width, full.height)
+        val small = if (scale < 1f) Bitmap.createScaledBitmap(full, (full.width * scale).toInt(), (full.height * scale).toInt(), true) else full
+        val out = java.io.ByteArrayOutputStream()
+        small.compress(Bitmap.CompressFormat.JPEG, 75, out)
+        return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+    }
+
+    private fun show(bmp: Bitmap, text: String, labels: List<String>, ask: String, answered: Boolean = false, photoSent: Boolean = false) {
         showingResult = true
         val again = field(getString(R.string.look_hint), ask)
         val col = column(
@@ -185,7 +196,11 @@ class CameraActivity : androidx.fragment.app.FragmentActivity() {
             if (labels.isEmpty()) View(this) else bodyText(getString(R.string.look_saw, labels.joinToString(", ")), grey = true),
             card(TextView(this).apply { this.text = text; style(19f, 500); setLineSpacing(0f, 1.2f) }),
         )
-        if (answered) col.addView(bodyText(getString(if (NibService.instance?.usingCloud() == true) R.string.look_note_cloud else R.string.look_note), grey = true))
+        if (answered) col.addView(bodyText(getString(when {
+            photoSent -> R.string.look_note_photo
+            NibService.instance?.usingCloud() == true -> R.string.look_note_cloud
+            else -> R.string.look_note
+        }), grey = true))
         col.addView(again)
         col.addView(bigButton(getString(R.string.look_again)) { analyse(bmp, again.text.toString()) })
         col.addView(outlineButton(getString(R.string.look_another)) { showStart() })

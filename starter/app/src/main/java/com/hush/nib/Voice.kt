@@ -7,7 +7,7 @@ import android.app.AlertDialog
 import java.util.Locale
 
 /** Says each step aloud, using the same words as the bubble. Uses the phone's own voice. */
-class Voice(context: Context, private val enabled: () -> Boolean, private val voiceName: () -> String = { "" }) {
+class Voice(context: Context, private val enabled: () -> Boolean, private val voiceName: () -> String = { "" }, private val hindi: () -> Boolean = { false }) {
     private var ready = false
     private val tts = TextToSpeech(context.applicationContext) { status ->
         ready = status == TextToSpeech.SUCCESS
@@ -19,7 +19,8 @@ class Voice(context: Context, private val enabled: () -> Boolean, private val vo
     fun say(text: String) {
         if (!ready || !enabled() || text.isBlank()) return
         val chosen = voiceName().takeIf { it.isNotBlank() }?.let { n -> runCatching { tts.voices.orEmpty().firstOrNull { it.name == n } }.getOrNull() }
-        if (chosen != null) tts.voice = chosen
+        if (hindi()) tts.language = Locale("hi", "IN") // the chosen voices are English ones
+        else if (chosen != null) tts.voice = chosen
         else if (tts.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) tts.language = locale
         tts.setSpeechRate(0.92f) // a little slower than usual is easier to follow
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nib")

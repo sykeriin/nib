@@ -68,6 +68,8 @@ fun plausible(question: String, t: Target): Boolean {
     val wanted = wantedWords(question.replace(hyphens, "")).filterNot { it in weakWords }.toSet()
     val name = wordsOf(t.label)
     if (name.any { it in wanted || it in containers }) return true
+    // Plain Android keeps the wallpaper under Display. Not a synonym: that would tie with "Personalisation" in the screen check.
+    if ("wallpaper" in wanted && "display" in name) return true
     val detail = wordsOf(t.detail)
     return wanted.any { w -> detail.any { it == w || (w.length >= 4 && it.contains(w)) } }
 }

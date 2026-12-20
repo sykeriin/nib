@@ -99,7 +99,7 @@ private fun Context.tile(fill: Int, badge: View, title: Int, sub: Int, onClick: 
         background = rounded(Palette.TINT, 100)
         addView(badge, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
     }, LinearLayout.LayoutParams(dp(46), dp(46)))
-    addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+    addView(View(context), LinearLayout.LayoutParams(1, dp(28))) // fixed: a weighted spacer stretched the tiles down the whole tablet
     addView(TextView(context).apply { text = getString(title); style(19f, 750, head = true); setPadding(0, dp(10), 0, 0) })
     addView(TextView(context).apply { text = getString(sub); style(14.5f, 400, Palette.SOFT); setPadding(0, dp(2), 0, 0) })
     setOnClickListener { onClick() }
@@ -255,6 +255,8 @@ class SettingsActivity : Activity() {
         voicePick.setOnClickListener { pickVoice(this, s) { voicePick.text = voiceText() } }
         val floating = toggle(getString(R.string.setup_button), s.floatingButton)
         val online = toggle(getString(R.string.setup_online_speech), s.onlineSpeech) // off unless switched on
+        val hindi = toggle(getString(R.string.setup_hindi), s.hindi)
+        val sendPhoto = toggle(getString(R.string.setup_send_photo), s.sendPhoto) // off unless switched on
         val cards = field(getString(R.string.settings_cards_hint), s.cards.joinToString(", "))
         val sites = field(getString(R.string.home_sites_hint), s.savedSites.joinToString("\n"), multiline = true)
 
@@ -285,6 +287,7 @@ class SettingsActivity : Activity() {
             s.cloudModel = cloudModel.text.toString(); s.cloudKey = cloudKey.text.toString()
             s.trustedName = name.text.toString(); s.trustedPhone = phone.text.toString(); s.ownerName = me.text.toString()
             s.textThem = textThem.isChecked; s.voice = voice.isChecked; s.floatingButton = floating.isChecked; s.onlineSpeech = online.isChecked
+            s.hindi = hindi.isChecked; s.sendPhoto = sendPhoto.isChecked
             s.savedSites = sites.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
             s.cards = cards.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
             // Texting needs its permission, asked only now that it was switched on.
@@ -297,9 +300,9 @@ class SettingsActivity : Activity() {
         setContentView(navScreen(column(
             titleText(getString(R.string.settings_title)),
             headText(getString(R.string.setup_who_title)), name, phone, me, textThem,
-            headText(getString(R.string.settings_help)), voice, voicePick, floating, online,
+            headText(getString(R.string.settings_help)), voice, voicePick, hindi, floating, online,
             headText(getString(R.string.settings_model)), bodyText(getString(R.string.settings_model_note), grey = true),
-            laptop, useCloud, cloudUrl, cloudModel, cloudKey,
+            laptop, useCloud, cloudUrl, cloudModel, cloudKey, sendPhoto,
             headText(getString(R.string.settings_cards)), cards,
             headText(getString(R.string.home_sites)), sites,
             FrameLayout(this).apply { minimumHeight = dp(16) },

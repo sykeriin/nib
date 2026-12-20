@@ -119,6 +119,16 @@ fun cloudRequest(model: String, prompt: String, maxTokens: Int = 600): String = 
         .put(JSONObject().put("role", "user").put("content", prompt)))
     .toString()
 
+/** The same request with a photo beside the words, for models that can see. */
+fun cloudImageRequest(model: String, prompt: String, jpegBase64: String): String = JSONObject()
+    .put("model", model).put("temperature", 0).put("max_tokens", 900)
+    .put("messages", JSONArray()
+        .put(JSONObject().put("role", "system").put("content", "$SYSTEM /no_think"))
+        .put(JSONObject().put("role", "user").put("content", JSONArray()
+            .put(JSONObject().put("type", "text").put("text", prompt))
+            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$jpegBase64"))))))
+    .toString()
+
 fun cloudReply(body: String): String {
     val message = JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
     // getString turns a JSON null into the text "null"; an empty answer is a failure, not a reply.
@@ -137,7 +147,11 @@ class CloudBrain(private val settings: Settings) : Brain {
     override suspend fun ask(prompt: String): String = send(prompt, 600)
     override suspend fun tell(prompt: String): String = send(prompt, 900)
 
-    private suspend fun send(prompt: String, maxTokens: Int): String = withContext(Dispatchers.IO) {
+    suspend fun see(prompt: String, jpegBase64: String): String = post(cloudImageRequest(settings.cloudModel, redact(prompt), jpegBase64))
+
+    private suspend fun send(prompt: String, maxTokens: Int): String = post(cloudRequest(settings.cloudModel, redact(prompt), maxTokens))
+
+    private suspend fun post(body: String): String = withContext(Dispatchers.IO) {
         val url = settings.cloudUrl
         check(isSafeCloudUrl(url)) { "The cloud address must start with https (or be localhost)" }
         check(isValidKey(settings.cloudKey)) { "The API key has spaces or odd characters in it" }
@@ -148,7 +162,7 @@ class CloudBrain(private val settings: Settings) : Brain {
             c.connectTimeout = 10_000; c.readTimeout = 20_000
             c.setRequestProperty("Content-Type", "application/json")
             if (settings.cloudKey.isNotBlank() && mayCarryKey(url)) c.setRequestProperty("Authorization", "Bearer ${settings.cloudKey}")
-            c.outputStream.use { it.write(cloudRequest(settings.cloudModel, redact(prompt), maxTokens).toByteArray()) }
+            c.outputStream.use { it.write(body.toByteArray()) }
             check(c.responseCode in 200..299) { "Cloud model said ${c.responseCode}" }
             cloudReply(c.inputStream.bufferedReader().use { it.readText() })
         } catch (e: Exception) {
@@ -171,9 +185,12 @@ internal val synonyms = mapOf(
     "dark" to setOf("dark", "display", "theme", "appearance", "brightness"), "theme" to setOf("theme", "display", "appearance", "wallpaper"),
     "text" to setOf("text", "font", "display"), "bigger" to setOf("bigger", "display", "font"), "larger" to setOf("larger", "display", "font"),
     "brightness" to setOf("brightness", "display"), "font" to setOf("font", "text", "display"),
-    "wallpaper" to setOf("wallpaper", "display", "personalisation", "personalization"),
+    "wallpaper" to setOf("wallpaper", "personalisation", "personalization"),
     "volume" to setOf("volume", "sound"), "ringtone" to setOf("ringtone", "sound"),
     "language" to setOf("language", "languages", "region"), "storage" to setOf("storage", "memory"),
+    "hotspot" to setOf("hotspot", "tethering"), "alarm" to setOf("alarm", "clock"), "timer" to setOf("timer", "clock"),
+    "numbers" to setOf("numbers", "calculator"), "calculate" to setOf("calculate", "calculator"),
+    "software" to setOf("software", "about"), "version" to setOf("version", "about"), "cache" to setOf("cache", "apps"),
     "fingerprint" to setOf("fingerprint", "password", "security", "lock"), "password" to setOf("password", "security", "lock"),
 )
 

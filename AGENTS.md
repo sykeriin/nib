@@ -35,6 +35,19 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 — Durva (with Claude Code)
+
+**"Do it for me", Hindi/Hinglish, and fixes.** Tested on the Xiaomi Pad 6 with typed questions and the laptop model; not on the S24 FE or the emulator.
+- ⚠️ **Nib can now tap, if asked** (`DoIt.kt`). Button under the circle, or "do it" / "… for me" / "… kar do". Before each tap it re-reads the live button. It never taps send, pay, delete, install, allow, call and the like, anything on a code/PIN screen or bank app, buttons in scripts it can't read, or a pick unrelated to the request. The website, deck and PRD still say Nib never taps: update them.
+- **No unproven "You did it!":** when only the model says done, Nib asks "Did it work?".
+- **Scam stop:** reads code-box hints, checks still pages, "Continue" lasts one visit, "This is my real bank" explains it needs a fingerprint. Tablet: the demo bank is stopped without touching the code box (the other three not tried by hand).
+- **Camera can send the photo** to a vision model (Settings, off by default). Not tested: `smollm3` can't see, so it falls back to words.
+- **Hindi/Hinglish** (`Hindi.kt`, `values-hi`): a small word list, plus a toggle for Hindi listening, lines and voice. Voice not tried.
+- **Home on tablets:** the first tiles stretched over the whole screen and hid Memory, How Nib works and the demos. Fixed.
+- **20 tasks on the tablet: 17 pass.** Hotspot and app cache are below the fold (Nib says scroll down); "connect to wifi" logged nothing in the last run and passed in earlier ones.
+- **If every model question fails**, check `ollama serve` is running as well as `adb reverse`.
+- 114+ unit tests pass.
+
 ### 2026-12-19 (6) — Durva (with Claude Code)
 
 **Proper app navigation, a Camera tab that gives tutorials, and a cuter Home.** Tested on the Xiaomi Pad 6 (typed and tapped); not on the S24 FE or the emulator.
