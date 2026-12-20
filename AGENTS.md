@@ -35,6 +35,16 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-20 (9) — Siddharth (with Claude Code)
+
+**The cloud API key can be built into the APK**, so a fresh install (cloud is the default since (8)) works without typing a 70-character key.
+- Put `nib.cloudKey=<key>` in `starter/local.properties`. That file is git-ignored: **never commit it**. The build turns it into `BuildConfig.CLOUD_KEY`, and `Settings.cloudKey` uses it until someone saves a different key in Settings.
+- Without that line the APK has no key, as before (Nib then says "I couldn't reach the cloud model").
+- Anyone who has the APK can pull the key out of it. Use a key made for the judging with a small spending limit, and cancel it afterwards.
+- The key field in Settings shows dots, so the built-in key isn't shown on screen.
+
+**Tested:** emulator, fresh install, no key typed: the cloud calls went out with the built-in key (402 from the empty credit pool, not 401) and the free Nemotron model answered. Unit tests pass.
+
 ### 2026-12-20 (8) — Siddharth (with Claude Code)
 
 **Cloud mode is now the default on a fresh install** (`Settings.useCloud` defaults to true). Why: the phone model gets Nib killed for low memory on 8 GB phones with apps open (see (7)).

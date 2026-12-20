@@ -1,4 +1,9 @@
+import java.util.Properties
+
 plugins { id("com.android.application") }
+
+// nib.cloudKey in local.properties (never committed) becomes the default cloud key, so a fresh install works at once.
+val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 
 android {
     namespace = "com.hush.nib"
@@ -9,12 +14,14 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.2"
+        buildConfigField("String", "CLOUD_KEY", "\"${localProps.getProperty("nib.cloudKey", "")}\"")
         ndk {
             abiFilters += "arm64-v8a"
             // gradlew "-Pnib.emulator=true" ...: also pack x86_64 so llama.cpp runs natively on a PC emulator.
             if (providers.gradleProperty("nib.emulator").isPresent) abiFilters += "x86_64"
         }
     }
+    buildFeatures { buildConfig = true }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 

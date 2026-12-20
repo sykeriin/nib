@@ -43,7 +43,7 @@ class Settings(context: Context) {
         set(v) { p.edit().putString("cloudModel", v.trim()).apply() }
     /** Kept in the app's private storage, which is not backed up. Never logged. */
     var cloudKey: String
-        get() = p.getString("cloudKey", "") ?: ""
+        get() = p.getString("cloudKey", BuildConfig.CLOUD_KEY) ?: "" // built in from local.properties; empty if none
         set(v) { p.edit().putString("cloudKey", v.trim()).apply() }
     /** Which of the phone's voices says the steps. Empty means the default one. */
     var voiceName: String
