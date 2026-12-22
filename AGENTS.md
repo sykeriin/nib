@@ -35,6 +35,10 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-22 — Durva (with Claude Code): website says "local model"
+
+`website/`: every visible mention of Gemma (the how-it-works step, the layer and part labels, the 3D phone, the clock note, the editable reply) now says "local model"; the model size and LiteRT-LM line are gone. Built and checked in the browser: no "Gemma" left in the page text, no console errors. The clock's seconds are still the earlier estimate.
+
 ### 2026-12-20 — Durva (with Claude Code): website on phones
 
 `website/style.css`: the menu links no longer wrap on narrow screens. Checked at 375x812 in the browser: no sideways scrolling, demo pointer and footer fit. Not tried on a real phone.

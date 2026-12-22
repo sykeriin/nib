@@ -145,8 +145,8 @@ const trace = $("#trace");
 if (!reduced) trace.classList.add("live"); // the canvas needs its size before three.js starts
 const phone = reduced ? null : startPhone($("#phone3d"), reduced), steps = $$(".step", trace), labels = $$("#labels button"), clock = $("#clock"), clockN = $("b", clock);
 const LAST = steps.length - 1, TIMES = [0, 0.1, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2];
-const LAYER = ["Ink: a see-through sheet over everything. InkView.kt", "Your app: untouched. Nib never changes it.", "Reader: turns the screen into a numbered list. NibService.kt", "Rules: plain code that can say no to the AI. Plan.kt", "Gemma 4 E2B: a 2.58 GB model, running on the phone’s GPU. Brain.kt", "Memory: plain sentences you can read and delete. Memory.kt"];
-const PART = { chip: "The Snapdragon’s GPU runs Gemma. Moving it to the NPU is planned.", key: "Hold volume down to ask. The microphones do the rest.", screen: "Ink is drawn at the screen’s own 165 Hz.", camera: "For paper: homework, labels, signs.", finger: "A scam page only opens again with your fingerprint.", haptic: "A strong buzz comes with red ink.", ir: "Planned: “set it to 24” for the AC, by infrared." };
+const LAYER = ["Ink: a see-through sheet over everything. InkView.kt", "Your app: untouched. Nib never changes it.", "Reader: turns the screen into a numbered list. NibService.kt", "Rules: plain code that can say no to the AI. Plan.kt", "Local model: runs on the phone itself. Brain.kt", "Memory: plain sentences you can read and delete. Memory.kt"];
+const PART = { chip: "The Snapdragon’s GPU runs the local model. Moving it to the NPU is planned.", key: "Hold volume down to ask. The microphones do the rest.", screen: "Ink is drawn at the screen’s own 165 Hz.", camera: "For paper: homework, labels, signs.", finger: "A scam page only opens again with your fingerprint.", haptic: "A strong buzz comes with red ink.", ir: "Planned: “set it to 24” for the AC, by infrared." };
 let traceF = 0;
 if (phone) phone.part("chip");
 else { $(".inside-head .lead").textContent = "Here is every step, inside the phone.";

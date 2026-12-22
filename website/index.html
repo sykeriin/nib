@@ -74,7 +74,7 @@
       <div class="steps">
         <div class="step"><h3>She holds a key and asks</h3><p>Volume down, in any app. Android’s accessibility service hands Nib the screen she’s on.</p><code>NibService.kt</code></div>
         <div class="step"><h3>It reads buttons, not pixels</h3><p>Up to 60 things she could tap become one numbered list. Password boxes never make the list.</p><code>NibService.kt</code></div>
-        <div class="step"><h3>Gemma answers with a number</h3><p>Gemma 4 E2B runs on the phone’s own GPU. It picks from the list, so it can’t invent a place on the screen.</p><code>Brain.kt</code></div>
+        <div class="step"><h3>The local model answers with a number</h3><p>It runs on the phone itself. It picks from the list, so it can’t invent a place on the screen.</p><code>Brain.kt</code></div>
         <div class="step"><h3>Plain code checks the AI</h3><p>Not on the list? Unknown ink? A link in the words? Then nothing gets drawn.</p><code>Plan.kt</code></div>
         <div class="step"><h3>The ink lands on the button</h3><p>It sits on a see-through layer over the app. Her finger goes straight through it.</p><code>InkView.kt</code></div>
         <div class="step"><h3>She taps it herself</h3><p>Nib saves one plain sentence about it on the phone. Next time, it helps a little less.</p><code>Memory.kt</code></div>
@@ -89,9 +89,9 @@
         </div>
       </div>
       <div class="labels" id="labels">
-        <button>Ink</button><button>Your app</button><button>Reader</button><button>Rules</button><button>Gemma 4</button><button>Memory</button>
+        <button>Ink</button><button>Your app</button><button>Reader</button><button>Rules</button><button>Local model</button><button>Memory</button>
       </div>
-      <p class="clock" id="clock" aria-hidden="true"><b>0.0</b><span>seconds, estimated from Google’s figures for Gemma</span></p>
+      <p class="clock" id="clock" aria-hidden="true"><b>0.0</b><span>seconds, estimated for a local model</span></p>
     </div>
   </div>
 </section>
@@ -151,7 +151,7 @@
 
     <div class="pane" role="tabpanel" id="p-reply" aria-labelledby="t-reply" hidden>
       <div>
-        <label class="lab" for="r-json">Gemma’s reply, for you to edit</label>
+        <label class="lab" for="r-json">The model’s reply, for you to edit</label>
         <textarea id="r-json" class="code-in" rows="7" spellcheck="false">{
   "say": "Tap the arrow at the bottom",
   "strokes": [

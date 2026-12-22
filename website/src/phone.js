@@ -112,7 +112,7 @@ const ART = {
       g.beginPath(); g.moveTo(400 + d, y0); g.lineTo(400 + d, y0 - 300 - Math.abs(d) * 0.6); g.lineTo(400 + d * 2.2, y0 - 420); g.lineTo(400 + d * 2.2, 0); g.stroke();
       g.beginPath(); g.moveTo(400, y0 + d); g.lineTo(110, y0 + d); g.lineTo(0, y0 + d * 1.8); g.moveTo(400, y0 + d); g.lineTo(690, y0 + d); g.lineTo(TW, y0 + d * 1.8); g.stroke();
     }
-    word(g, "LiteRT-LM on the GPU", 400, 1560, sans(60), C.white, "center");
+    word(g, "On the phone’s GPU", 400, 1560, sans(60), C.white, "center");
   },
   memory(g) {
     fill(g, C.sun, 0, 0, TW, TH);
@@ -124,7 +124,7 @@ const ART = {
   },
   chip(g) {
     fill(g, C.blue, 0, 0, TW, TH, 0); g.save(); g.scale(1, TH / TW);
-    word(g, "“3”", 400, 420, serif(330), C.white, "center"); word(g, "Gemma 4 E2B", 400, 640, sans(94), C.white, "center"); g.restore();
+    word(g, "“3”", 400, 420, serif(330), C.white, "center"); word(g, "Local model", 400, 640, sans(94), C.white, "center"); g.restore();
   },
   say(g) {
     fill(g, C.blue, 0, 0, TW, TH, 0); g.save(); g.scale(1, TH / TW / 0.28);
