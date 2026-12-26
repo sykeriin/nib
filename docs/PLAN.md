@@ -79,7 +79,7 @@ High impact, no model needed, and most fixes are small.
 
 1. Measure the model on the real phone with the Stage 1 scripts: load time, time to first stroke and memory use.
 2. If it's too slow, try in order: a smaller model, GPU (Gemma 4 via LiteRT-LM, which the landing page describes), then NPU.
-3. Update the landing page so its numbers match what we measured (today it says Gemma 4 on GPU, about 1.2 s; the app runs SmolLM3 on CPU).
+3. Update the landing page so its numbers match what we measured (today it says Gemma 4 on GPU, about 1.2 s; the app now runs Gemma 4 E2B, but its speed on a real phone is not measured yet).
 
 **Done when:** the website numbers come from our own emulator and phone runs.
 
@@ -93,7 +93,64 @@ High impact, no model needed, and most fixes are small.
 
 ---
 
+## What the phone AI must be able to do by looking at the screen
+
+Added 2026-12-24. "Looking" means reading the button names and words on the screen, as Nib does today. It doesn't see a picture.
+
+| Ability | Today |
+|---|---|
+| Pick the one button that fits the request | Built |
+| Say when the task is finished (Nib then asks the person) | Built |
+| Say when nothing on the screen fits | Built |
+| **Proactive help:** notice by itself that the person may need help, and offer it before they ask | **Built** (27 Dec 2026, `Notice.kt`, `Stuck.kt`): five kinds of moment, below |
+
+Rules for proactive help:
+
+1. **It offers, it doesn't act.** One silent line at the top with one button. It goes away by itself, and nothing happens until they tap. HelpMe [1] did it this way.
+2. **Never the online AI.** A screen nobody asked about is judged by the phone's own model, or in debug builds by a PC on the home Wi-Fi (`tools/pc/`). Nib looks away from bank, payment, identity and password apps, and hides code digits before asking the PC.
+3. **Plain rules decide when to look, the AI only says yes or no.** Word checks in `assets/notice.json` pick the few screens worth a question. The AI then answers one narrow question in a fixed form, plain code checks the answer, and Nib writes the line itself. One big "should I help?" question gave far more false alarms.
+4. **Quiet by default.** The same thing is offered once. 45 s between offers, 5 s for danger and errors. Waving one away silences that kind for 5 minutes, then 10, 20 and so on; danger is never silenced. People in one pilot were annoyed by being told again [3].
+
+### What it notices
+
+| Moment | Example | After the tap |
+|---|---|---|
+| **Risk** | "Your SIM will be blocked, call this number" | What to do, and a button to call their trusted person if one is set |
+| **Access** | A torch app wants the contacts | "Tap Don't allow" |
+| **Error** | "You're offline", storage full | Opens the right settings page and circles the switch. Being offline needs no AI |
+| **Next step** | "Papa, kal subah 6 baje station" | Sets an alarm if it is within a day, or opens the calendar filled in for them to save |
+| **Stuck** | Hopping between Display and Accessibility | "Looking for bigger text? I can show you", then guides them |
+
+**How good it is** (Gemma 4 E4B on a PC, `tools/pc/try_moments.py`): 38 of 40 screens it had never seen, no false alarms. On all 192, most of them used for tuning: 190, one false alarm. On a Galaxy S24 FE with the AI on the PC: 40 of 40 shown through a stand-in app, and in the last pass over 45 real apps, opened and scrolled, no offers (three wrong ones on the way were fixed).
+
+**Which model:** E4B on phones with 12 GB of memory or more (iQOO 16), E2B on the rest. On the first 58 screens E4B got 56, E2B 50 and Qwen3.5-4B 48.
+
+**Not tested:** E4B running on a phone, any speed on the iQOO 16, real people. **Known gaps:** inbox and chat lists are ignored on purpose, for scams and dates; a chat whose date line has scrolled away can make an old "tomorrow" look new; only English, Hindi and Hinglish are in the word checks; some apps draw text Nib can't read.
+
+### Signs that someone is stuck
+
+From studies, mostly small ones (sources below). Signs 1 and 2 are built and work on the emulator. For the rest, "Can Nib see it" comes from reading the code.
+
+| Sign | What was seen | Can Nib see it? |
+|---|---|---|
+| **1. Hopping between pages, fast** | The last 6 pages each held for under 6 s, with at least one page repeated. In a test with 9 people and one iPhone app, this caught 73% of the problems, and 61% of its alarms were right [2] | **Built.** Pages are compared by the words on them, kept only as numbers in memory. The home screen doesn't count as the repeated page: opening four apps in a row set it off |
+| **2. Scrolling the same list up and down** | 3 of 15 people scrolled past the item they wanted several times without noticing it [4]. Others kept scrolling in the wrong tab [3] | **Built.** 3 changes of direction within 20 s, each at least a quarter of the screen. Those numbers are our guess. Works in Settings and in web pages inside apps; Chrome itself is untested and may not report distances |
+| **3. Doing the same thing again** | Tap, wait a few seconds, tap again, then tap very fast [3]. One person kept long-pressing the same wrong item and cancelling [4] | Partly. Only taps on something the app reports as a button. Long presses need one more event type in `nib_service.xml`. A tap that misses is invisible |
+| **4. Closing an app and reopening it** | Within 3 s [1]. It did not come up again in the same team's 9-person test | Yes, but weak on its own |
+| **5. Staring** | No touch for 10 s [1] | Partly. Reading and watching look the same, so only count it straight after one of the signs above |
+| **6. Trying familiar but wrong places** | One person looked in WeChat, Messages and Phone for the memo app, then gave up [4] | Only when Nib knows what they want, so after a question |
+
+What the signs miss: many stuck people do **less**, not more. They stop, stick to buttons they know, or give up the feature, because they fear breaking the phone or bothering family [4]. So the offer has to work without them asking, and the ask button has to be visible.
+
+Not built: sign 5 as a back-up straight after signs 1 and 2. Known false alarm: checking several chats or list items quickly looks the same as being lost.
+
+Sources: [1] [HelpMe, LMU Munich 2017](http://www.medien.ifi.lmu.de/pubdb/publications/pub/duerr2017olderadults/duerr2017olderadults.pdf) (5 then 9 people; also built on Android's accessibility service). [2] [Bader and Pagano 2013](https://teamscale.com/hubfs/26978363/Publications/2013-towards-automated-detection-of-mobile-usability-issues.pdf). [3] [Synapse 2022](https://arxiv.org/abs/2209.09596) (18 people aged 60+; 4 in the pilot). [4] [Hu et al., "I do not dare to try and ask"](https://xrim.hkust.edu.hk/static/publications/daretotry/I_do_not_dare_to_try_and_ask_IJHCI_.pdf) (16 people aged 60 to 81 in Beijing, 15 of them in the phone tasks).
+
+It can be switched off in Nib's Settings. The setup page and [1-PRD.md](1-PRD.md) now say Nib also looks for signs of being stuck.
+
+---
+
 ## Decisions for us
 
-- **Model:** keep SmolLM3 (llama.cpp, CPU, works today), or go back to Gemma 4 on GPU as the website says? Stage 1's fast path and number-only replies make this matter much less, so decide in Stage 6 with real phone numbers.
+- **Model (25 Dec 2026):** Gemma 4 E2B on Google's LiteRT-LM, on the graphics chip with the processor as back-up. On 75 Nib questions run on a PC it picked the right button 67 times, SmolLM3 49. Not yet measured on a real phone. The newest Snapdragon has no ready-made NPU version, so the NPU is not used.
 - **Phone:** the website says "built for iQOO"; our test phone is a Galaxy S24 FE. Fine for testing. Say "Android 11+" on the site unless we test on an iQOO.

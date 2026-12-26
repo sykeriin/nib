@@ -11,10 +11,10 @@ Nothing here has been tried on a real phone yet. It describes what the code is b
    adb install -r starter\app\build\outputs\apk\debug\app-debug.apk
    ```
 
-3. Download `SmolLM3-Q4_K_M.gguf` (about 1.9 GB) from [ggml-org/SmolLM3-3B-GGUF](https://huggingface.co/ggml-org/SmolLM3-3B-GGUF), then copy it over:
+3. Download `gemma-4-E2B-it.litertlm` (about 2.5 GB) from [litert-community/gemma-4-E2B-it-litert-lm](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm), then copy it over:
 
    ```powershell
-   adb push SmolLM3-Q4_K_M.gguf /sdcard/Android/data/com.hush.nib/files/
+   adb push gemma-4-E2B-it.litertlm /sdcard/Android/data/com.hush.nib/files/
    ```
 
 4. Open Nib, read the three welcome pages, and tap **Turn Nib on**. It opens Android's accessibility list. Tap Nib and switch it on. If the switch is grey, open Nib's app info, tap the three dots, then **Allow restricted settings**.

@@ -82,21 +82,23 @@ class Bubble(private val context: Context, private val settings: Settings? = nul
 
     val isShowing get() = view != null
 
-    fun show(say: String, near: Target?, mood: Mood, actionLabel: String? = null, onAction: (() -> Unit)? = null, onClose: () -> Unit) {
+    fun show(say: String, near: Target?, mood: Mood, actionLabel: String? = null, onAction: (() -> Unit)? = null, onClose: () -> Unit, high: Boolean = false) {
         hide()
         val screenH = context.resources.displayMetrics.heightPixels
         val bg = if (mood == Mood.NOT_SURE) Palette.INK else Color.WHITE
         val fg = if (mood == Mood.NOT_SURE) Color.WHITE else Palette.INK
-        val drop = DropView(context).apply { this.mood = mood; layoutParams = LinearLayout.LayoutParams(context.dp(48), context.dp(56)) }
+        val drop = DropView(context).apply { this.mood = mood; layoutParams = LinearLayout.LayoutParams(context.dp(if (high) 36 else 48), context.dp(if (high) 42 else 56)) }
         val text = TextView(context).apply {
-            this.text = say; style(20f, 700, fg, head = true); setPadding(context.dp(10), 0, context.dp(6), 0)
+            this.text = say; style(if (high) 17f else 20f, 700, fg, head = true); setPadding(context.dp(10), 0, context.dp(6), 0)
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(text)
             if (actionLabel != null && onAction != null) addView(Button(context).apply {
-                this.text = actionLabel; isAllCaps = false; style(20f, 700, Color.WHITE, head = true)
-                background = context.rounded(Palette.BLUE, 100); minimumHeight = context.dp(56); minHeight = context.dp(56)
+                this.text = actionLabel; isAllCaps = false; style(if (high) 17f else 20f, 700, Color.WHITE, head = true)
+                background = context.rounded(Palette.BLUE, 100); minimumHeight = context.dp(if (high) 48 else 56); minHeight = context.dp(if (high) 48 else 56)
+                if (high) layoutParams = LinearLayout.LayoutParams(-2, -2).apply { setMargins(context.dp(10), context.dp(6), 0, 0) }
+                if (high) setPadding(context.dp(20), 0, context.dp(20), 0)
                 setOnClickListener { onAction() }
             })
         }
@@ -128,7 +130,9 @@ class Bubble(private val context: Context, private val settings: Settings? = nul
         }
         // Sit below the target if it is high on the screen, above it if it is low, so it never covers it.
         val lp = overlayParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, touchable = true)
-        if (near != null && near.top < screenH / 2) {
+        if (high) { // clear of the keyboard and the box they may be typing in
+            lp.gravity = Gravity.TOP; lp.y = context.dp(88)
+        } else if (near != null && near.top < screenH / 2) {
             lp.gravity = Gravity.TOP; lp.y = near.bottom + context.dp(28)
         } else if (near != null) {
             lp.gravity = Gravity.BOTTOM; lp.y = screenH - near.top + context.dp(28)

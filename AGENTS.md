@@ -15,12 +15,12 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 1. **Emulator.** Make an AVD from the `android-36.1` `google_apis_playstore` x86_64 image with `hw.ramSize=8192`, `hw.lcd.width=1080`, `hw.lcd.height=2340`, `hw.lcd.density=420`, `hw.cpu.ncore=8`, `disk.dataPartition.size=16G`. Start it with:
    `emulator -avd Nib_S24FE -no-snapshot -no-boot-anim -no-window`
    (`-no-window` because the emulator's window crashed on one of our PCs; adb works the same.)
-2. **Build** with the x86_64 native libraries too, so llama.cpp runs natively instead of through ARM translation:
+2. **Build** with the x86_64 native libraries too, so the model runs natively instead of through ARM translation:
    `gradlew assembleDebug testDebugUnitTest "-Pnib.emulator=true"`
    Without the flag the APK is arm64-only, as before.
 3. **Install and add the model:**
    `adb -e install -r app/build/outputs/apk/debug/app-debug.apk`
-   `adb -e push SmolLM3-Q4_K_M.gguf /sdcard/Android/data/com.hush.nib/files/`
+   `adb -e push gemma-4-E2B-it.litertlm /sdcard/Android/data/com.hush.nib/files/`
    `adb -e shell settings put secure enabled_accessibility_services com.hush.nib/com.hush.nib.NibService`
 4. **Ask a question by typing instead of speaking** (debug builds only):
    `adb -e shell am broadcast -n com.hush.nib/.AskReceiver --es q "'how do I turn on wifi'"`
@@ -34,6 +34,20 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 6. **Watch:** `adb -e logcat -s Nib:D` shows the model's raw reply (debug builds only). Crashes: `adb -e logcat -b crash`, `adb -e shell run-as com.hush.nib cat files/last-crash.txt`, `adb -e shell dumpsys activity exit-info com.hush.nib`.
 
 ## Change log (newest first)
+
+### 2026-12-27 — Siddharth (with Claude Code): Nib offers help by itself, Gemma 4 on the phone
+
+**Proactive help** (`Notice.kt`, `Stuck.kt`, `assets/notice.json`, "Helping without being asked" in `NibService.kt`). Without being asked, Nib spots a scam, an app asking for access it doesn't need, an error it can fix, a date to remember, or someone lost in Settings. It shows one silent line with one button. How it decides, scores and gaps: `docs/PLAN.md`, "What the phone AI must be able to do". Switch: Nib's Settings, "Offer help by itself".
+
+- To change what it notices, edit `notice.json`, then score it with `tools/pc/try_moments.py` (add new screens to `app/src/test/resources/moments.tsv`, and never tune on the set called `fresh`). The rules live in both `Notice.kt` and `try_moments.py`: change both.
+- These screens never go to the cloud model.
+
+**The phone's model is now Gemma 4 on LiteRT-LM** (SmolLM3 and llama.cpp are gone). 12 GB phones get E4B (3.5 GB download), others E2B (2.5 GB). `ModelDownload.kt` deletes the old SmolLM3 file.
+
+**AI on a PC, for phones too small for E4B (debug builds only).** Put `nib.pcUrl=http://<PC address>:8017/v1/chat/completions` and `nib.pcKey=<16+ random letters>` in `starter/local.properties` (never commit them), allow port 8017 from your home network in the firewall, run `starter/tools/pc/start.ps1`, and rebuild. Without those two lines nothing changes for you. Release builds can't use it.
+
+**Tested:** 163 unit tests pass. Emulator: alarm, calendar, scam advice, airplane mode, permission box, being lost, dismissing, moving on; also with the model running on the emulator itself (E2B on the processor, 4 to 7 s). Galaxy S24 FE with the AI on a PC: the same except the alarm and airplane mode, plus 45 real apps opened and scrolled with no offers and no crash.
+**Not tested:** a release build of this version, Gemma on a real phone's graphics chip, E4B on any phone, the 2.5 and 3.5 GB downloads in the app, camera help with Gemma.
 
 ### 2026-12-22 — Durva (with Claude Code): website says "local model"
 

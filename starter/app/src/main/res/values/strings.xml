@@ -1,5 +1,5 @@
 <resources>
-    <string name="nib_description">Lets Nib see buttons and text on your screen so it can draw on them when you ask.</string>
+    <string name="nib_description">Lets Nib see buttons and text on your screen so it can draw on them when you ask, and offer help when you could use a hand.</string>
     <string name="app_name">Nib</string>
 
     <!-- Nib's voice. Every word the person sees or hears lives in this file. -->
@@ -96,7 +96,7 @@
     <string name="setup_title">Meet Nib</string>
     <string name="setup_intro">Nib is a pen for your phone. When you\'re stuck, hold the volume-down key and say what you want. Nib circles the next thing to tap. You tap it yourself.</string>
     <string name="setup_reads_title">What Nib reads</string>
-    <string name="setup_reads">Nib reads the buttons and text on your screen, only when you ask, and to check pages for scams. It never reads password boxes.</string>
+    <string name="setup_reads">Nib reads the buttons and text on your screen when you ask, to check pages for scams, and to notice when you could use a hand. What it notices by itself is worked out on this phone, never in the cloud, and it looks away from bank, payment and password apps. It never reads password boxes.</string>
     <string name="setup_never_title">What Nib never does</string>
     <string name="setup_never">It only taps if you ask it to, and it never buys, sends or types for you. To work out the next step it sends your question and the words on your screen to a cloud model, with long numbers and email addresses blanked. Screens asking for a code or PIN, and your photos, stay on this phone. You can use the model on this phone instead in Settings. It never says a page is safe.</string>
     <string name="setup_off">To turn it off: Settings, Accessibility, Nib, switch off.</string>
@@ -111,14 +111,14 @@
     <string name="home_guide">How Nib works</string>
     <string name="home_guide_sub">What happens when you hold the key.</string>
 
-    <string name="mode_local">Using SmolLM3-3B on this phone.</string>
+    <string name="mode_local">Using Gemma 4 on this phone.</string>
     <string name="mode_cloud">Using the cloud model.</string>
     <string name="model_dl_title">Give Nib its brain</string>
-    <string name="model_dl_body">Nib can download its own AI model, so it can still help without internet or when the cloud model can\'t be reached. It is 1.9 GB and only downloads on Wi-Fi.</string>
-    <string name="model_dl_start">Download (1.9 GB)</string>
+    <string name="model_dl_body">Nib can download its own AI model, so it can still help without internet or when the cloud model can\'t be reached. It is %1$.1f GB and only downloads on Wi-Fi.</string>
+    <string name="model_dl_start">Download (%1$.1f GB)</string>
     <string name="model_dl_running">Downloading: %1$d%%. You can close Nib, it keeps going. It waits while you are off Wi-Fi.</string>
     <string name="model_dl_finishing">Almost done: getting the model ready. This takes a minute.</string>
-    <string name="model_dl_failed">The download stopped. Check you are on Wi-Fi and have 4 GB free, then try again.</string>
+    <string name="model_dl_failed">The download stopped. Check you are on Wi-Fi and have %1$.0f GB free, then try again.</string>
     <string name="model_dl_retry">Try again</string>
     <string name="mode_basic">Basic mode: no AI model installed. Nib matches your words to button names.</string>
 
@@ -168,8 +168,46 @@
     <string name="setup_online_speech">Allow online speech recognition. Needed on phones with no offline speech pack. Your voice then goes to Google.</string>
     <string name="say_speech_error">The phone\'s speech service stopped (error %1$d). Try again, or allow online speech in Nib\'s settings.</string>
     <string name="setup_button">Show a floating ask button</string>
+    <string name="setup_offer_help">Offer help by itself: when I seem stuck, something looks risky, something fails, or there is a time to remember</string>
+    <string name="offer_help">Need a hand?</string>
+    <string name="tip_tell">Tell Nib</string>
+    <string name="tip_show_me">Show me</string>
+    <string name="tip_what_now">What should I do?</string>
+    <string name="tip_set_alarm">Set the alarm</string>
+    <string name="tip_add">Add it</string>
+    <string name="tip_call">Call %1$s</string>
+    <string name="tip_today">today</string>
+    <string name="tip_tomorrow">tomorrow</string>
+    <string name="tip_reminder">Reminder</string>
+    <string name="tip_alarm">%1$s, %2$s. Want an alarm?</string>
+    <string name="tip_alarm_done">Alarm set for %1$s.</string>
+    <string name="tip_calendar">%1$s, %2$s. Add it to your calendar?</string>
+    <string name="tip_calendar_done">Check it, then tap Save.</string>
+    <string name="tip_no_app">I couldn\'t find an app for that.</string>
+    <string name="tip_error">This needs %1$s. Want help fixing it?</string>
+    <string name="tip_stuck">Looking for %1$s? I can show you.</string>
+    <string name="tip_here">Here you go: %1$s. Hold volume-down if you need more help.</string>
+    <string name="tip_here_storage">Here is your storage. Open Videos or Images and delete what you don\'t need.</string>
+    <string name="tip_access">Careful. This app doesn\'t seem to need this.</string>
+    <string name="tip_access_do">Tap Don\'t allow. The app\'s main job should still work, and you can change it later in Settings.</string>
+    <string name="tip_risk_money">Careful. Asking you for money like this is a common trick.</string>
+    <string name="tip_risk_code">Careful. Nobody honest asks for your code or PIN.</string>
+    <string name="tip_risk_link">Careful. This link may be a trap.</string>
+    <string name="tip_risk_call">Careful. This number may belong to a cheat.</string>
+    <string name="tip_risk_app">Careful. That app could let a stranger control your phone.</string>
+    <string name="tip_risk_prize">Careful. Easy money and surprise prizes are usually a trick.</string>
+    <string name="tip_risk_virus">Careful. This virus warning is probably fake.</string>
+    <string name="tip_risk_do">Don\'t reply, pay or share anything. Ask someone you trust first. If you already paid, call 1930.</string>
+    <string name="tip_risk_do_link">Don\'t tap anything on it. Close the page. If it says it is your bank, call the number on your card.</string>
+    <string name="tip_risk_do_app">Don\'t install it, and don\'t read out any number it shows. Ask someone you trust first.</string>
+    <string name="mode_pc">Using the AI on your PC at home.</string>
+    <string-array name="tip_pages">
+        <item>Wi-Fi</item><item>mobile data</item><item>airplane mode turned off</item><item>Bluetooth</item><item>location turned on</item><item>sound settings</item><item>display settings</item><item>bigger text</item><item>battery settings</item><item>more storage space</item>
+        <item>your apps</item><item>app permissions</item><item>notification settings</item><item>the right date and time</item><item>language settings</item><item>security settings</item><item>hotspot</item>
+        <item>screen brightness</item><item>how long the screen stays on</item><item>dark mode</item><item>your wallpaper</item><item>your ringtone</item><item>the volume</item><item>the screen lock</item><item>phone updates</item>
+    </string-array>
     <string name="settings_model">The model</string>
-    <string name="settings_model_note">Nib uses SmolLM3-3B on this phone. The cloud model sends your question and the text on the buttons and rows on screen, which can include names and message previews, to the address below. Long numbers and email addresses are blanked first. Text you typed and password boxes are never read, and screens that mention a code or PIN stay on the phone.</string>
+    <string name="settings_model_note">Nib uses Gemma 4 on this phone. The cloud model sends your question and the text on the buttons and rows on screen, which can include names and message previews, to the address below. Long numbers and email addresses are blanked first. Text you typed and password boxes are never read, and screens that mention a code or PIN stay on the phone.</string>
     <string name="settings_use_cloud">Use a cloud model instead</string>
     <string name="settings_cloud_url">Address (https, or localhost for a laptop over USB)</string>
     <string name="settings_cloud_model">Model name</string>

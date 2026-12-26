@@ -10,6 +10,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.telephony.SmsManager
@@ -39,8 +40,11 @@ class NibService : AccessibilityService() {
     private lateinit var local: LocalBrain
     private lateinit var cloud: CloudBrain
     private val basic = BasicBrain()
+    /** The AI on a PC at home, if this debug build was made with one (nib.pcUrl in local.properties). */
+    private val pc: Brain? = BuildConfig.PC_URL.takeIf(::isHomePc)?.let { PcBrain(it, BuildConfig.PC_KEY) }
     /** Cloud if switched on, else the phone model if it is installed, else Basic mode, which needs no model. */
     private val brain: Brain get() = when {
+        pc != null -> pc
         settings.useCloud -> cloud
         modelInstalled() -> local
         else -> basic
@@ -52,6 +56,7 @@ class NibService : AccessibilityService() {
     suspend fun tell(prompt: String, text: String): String {
         val secret = mentionsSecret(text)
         val model: Brain = when {
+            pc != null && !secret -> pc
             settings.useCloud && !secret -> cloud
             modelInstalled() -> local
             else -> return ""
@@ -73,13 +78,13 @@ class NibService : AccessibilityService() {
         else runCatching { cloud.see(prompt, jpegBase64) }.getOrNull()?.takeIf { it.isNotBlank() }
 
     /**
-     * In cloud mode the phone's model is loaded only when needed. It takes about 2 GB: with less free than that and
+     * In cloud mode the phone's model is loaded only when needed. It takes gigabytes: with less free than that and
      * some to spare, Android killed Nib mid-question on the S24 FE. Already loaded (phone-model mode) always fits.
      */
     private fun phoneModelFits(): Boolean {
-        if (!settings.useCloud) return true
+        if (!settings.useCloud || local.isLoaded) return true
         val m = android.app.ActivityManager.MemoryInfo().also { getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }
-        return roomForPhoneModel(m.availMem, m.lowMemory)
+        return roomForPhoneModel(m.availMem, m.lowMemory, phoneModel(this))
             .also { if (debuggable && !it) Log.d(TAG, "Phone model skipped: ${m.availMem shr 20} MB free") }
     }
 
@@ -183,6 +188,7 @@ class NibService : AccessibilityService() {
 
     // ---- Asking ----
     fun listen() {
+        hideTip()
         voice.hush() // Nib never talks over you
         bubble.show(text(R.string.say_listening), null, Mood.LISTENING, onClose = ::stopAll)
         // SINGLE_TOP: a hold while it's still open reaches it (onNewIntent) instead of only bringing it to the front.
@@ -376,16 +382,19 @@ class NibService : AccessibilityService() {
             val reply = runCatching { model.ask(askPrompt(ask, choices, tappedLabels, forCloud = model === cloud, numberOnly = numberOnly)) }
                 .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}" + if (debuggable) " ${it.message} secret=$runHasSecret" else "") }.getOrNull()
                 .also { if (debuggable && model === cloud && cloud.trail.isNotEmpty()) Log.d(TAG, "Cloud tries: ${cloud.trail}") }
+                // The home PC is off or out of reach: carry on as if there were none.
+                ?: (if (model === pc && settings.useCloud) runCatching { cloud.ask(askPrompt(ask, choices, tappedLabels, forCloud = true, numberOnly = true)) }.getOrNull() else null)
                 // Every cloud model failed: the model on this phone is the last fallback.
-                ?: if (model === cloud && modelInstalled() && phoneModelFits()) runCatching { local.ask(askPrompt(ask, choices, tappedLabels, forCloud = false, numberOnly = true)) }
+                ?: if ((model === cloud || model === pc) && modelInstalled() && phoneModelFits()) runCatching { local.ask(askPrompt(ask, choices, tappedLabels, forCloud = false, numberOnly = true)) }
                     .onFailure { Log.e(TAG, "Phone model failed too: ${it.javaClass.simpleName}") }.getOrNull() else null
             // In cloud mode the phone's model is only a fallback: don't keep its 2 GB, or Android kills Nib for memory.
-            if (settings.useCloud) local.unload()
+            // A big phone keeps it, ready for what Nib notices by itself.
+            if (settings.useCloud && phoneModel(this@NibService) == PhoneModel.SMALL) local.unload()
             if (question == null || step != stepToken) return@launch // a newer question or step took over
             thinkingJob?.cancel()
             if (reply == null) { say(text(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
             // Debug builds only: the raw reply, to tell a bad reply from a real "can't see it".
-            if (debuggable) Log.d(TAG, "Model reply: $reply" + if (model === cloud) " (${cloud.lastModel.ifEmpty { "phone model" }})" else "")
+            if (debuggable) Log.d(TAG, "Model reply: $reply" + if (model === cloud) " (${cloud.lastModel.ifEmpty { "phone model" }})" else if (model === pc) " (PC)" else "")
             var plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
             // First step only: a pick that doesn't relate to the request at all counts as "nothing fits".
             val picked = plan?.strokes?.lastOrNull()?.let { s -> choices.firstOrNull { it.id == s.target } }
@@ -551,6 +560,7 @@ class NibService : AccessibilityService() {
 
     /** Stop at any time. Clears all ink. */
     fun stopAll() {
+        hideTip(); stopLooking()
         ListenActivity.open?.stop()
         waitingMove = false; handler.removeCallbacks(afterMove)
         doing = false; handler.removeCallbacks(tapGoal)
@@ -568,6 +578,7 @@ class NibService : AccessibilityService() {
 
     // ---- Events ----
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        watch(event)
         // After "swipe up / swipe down": a new page, the app list or the top panel (System UI) opening. Wait for it to settle.
         if (waitingForSwipe && event.packageName != packageName &&
             (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED)) {
@@ -787,6 +798,272 @@ class NibService : AccessibilityService() {
         }
     }
 
+    // ---- Helping without being asked. Rules decide when to look; the AI on this phone or the home PC decides if it matters. Never the cloud. ----
+    private val stuck by lazy { StuckWatch(resources.displayMetrics.heightPixels / 4) }
+    private val notice by lazy { Notice(assets.open("notice.json").bufferedReader().use { it.readText() }) }
+    private val manners by lazy { Manners(settings.datesOffered) }
+    private val tip by lazy { Bubble(this) }
+    private var tipShown: Tip? = null
+    private var tipPage: Set<Int> = emptySet()
+    private var later: Runnable? = null
+    private var changedAt = 0L
+    private var lookAgain = false
+    private val lookCloserAgain: Runnable = Runnable { if (!handler.hasCallbacks(lookCloser)) lookCloser.run() }
+    private var looking: Job? = null
+    private var lookingAt = 0 // what the look in progress is about
+    private var lookingLost = false // that look is about being lost, which goes on while they change pages
+    private val looked = LinkedHashSet<Int>() // already asked about, so the same screen never costs a second question
+    private val trail = ArrayDeque<String>() // names of the last few pages, in memory only
+
+    private val lookIfStuck = Runnable {
+        val root = rootInActiveWindow ?: return@Runnable
+        if (!mayWatch(root.packageName)) return@Runnable
+        val texts = readText(root).map { it.text }
+        val marks = texts.map { it.hashCode() }.toSet()
+        // They moved on. Someone who is lost keeps moving, so that offer only makes way for a code page.
+        val left = if (tipShown?.kind == Moment.STUCK) mentionsSecret(texts.joinToString("\n")) else (marks intersect tipPage).size * 2 < tipPage.size
+        if (tipShown != null && left) hideTip()
+        val home = root.packageName.toString() == homePackage()
+        val name = root.window?.title?.toString()?.takeIf { it.isNotBlank() } ?: texts.firstOrNull { it.length in 2..40 }.orEmpty()
+        if (!home && name.isNotEmpty() && trail.lastOrNull() != name) { trail += name.take(40); if (trail.size > 8) trail.removeFirst() }
+        if (stuck.sees(marks, SystemClock.elapsedRealtime(), home)) seemsStuck("hopping")
+    }
+
+    private fun mayWatch(pkg: CharSequence?) = settings.offerHelp && !isBusy() && !stop.isShowing &&
+        pkg != null && pkg != packageName && pkg != "com.android.systemui"
+
+    private fun watch(event: AccessibilityEvent) {
+        if (!mayWatch(event.packageName)) return
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            // shortcut: old-style lists, and maybe Chrome, don't say how far they moved (-1) and are missed; compare fromIndex or scrollY if it matters.
+            val dy = event.scrollDeltaY.takeIf { it != -1 } ?: 0
+            if (stuck.scrolled(dy, SystemClock.elapsedRealtime())) seemsStuck("scrolling")
+        }
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) stuck.opened()
+        if (!handler.hasCallbacks(lookIfStuck)) handler.postDelayed(lookIfStuck, 500) // at most twice a second
+        // Look closer once the page has been still for a second. One that never settles (a video, a timer) is looked at after four.
+        val now = SystemClock.elapsedRealtime()
+        lookAgain = true
+        if (changedAt == 0L) changedAt = now
+        if (now - changedAt < 3_000 || !handler.hasCallbacks(lookCloser)) { handler.removeCallbacks(lookCloser); handler.postDelayed(lookCloser, 1_000) }
+    }
+
+    private val lookCloser: Runnable = Runnable {
+        changedAt = 0
+        // Now and then Android still hands over the page before, and a still page sends no more news. So look once more.
+        if (lookAgain) { lookAgain = false; handler.postDelayed(lookCloserAgain, 1_500) }
+        val root = rootInActiveWindow ?: return@Runnable
+        val pkg = root.packageName?.toString() ?: return@Runnable
+        if (!mayWatch(pkg) || isPrivateApp(pkg) || pkg == homePackage()) return@Runnable
+        val app = appName(pkg)
+        val texts = readText(root).map { it.text }
+        val page = pageText(texts, app)
+        val found = notice.possible(app, page).filterNot { it.key == Moment.ACCESS && cameWithPhone(askingApp(it.value)) }
+        val about = found.hashCode()
+        if (getSystemService(android.net.ConnectivityManager::class.java).activeNetwork == null && saysOffline(found[Moment.ERROR].orEmpty()))
+            return@Runnable checkFix(Tip(Moment.ERROR, "wifi", "ERROR:wifi"))?.let { offer(it, page) } ?: Unit
+        if (lookingLost) return@Runnable
+        if (found.isEmpty() || about in looked) { if (about != lookingAt) stopLooking(); return@Runnable }
+        look(found, about, root, app, page)
+    }
+
+    private fun cameWithPhone(name: String) = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+        .any { it.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0 && it.loadLabel(packageManager).toString().equals(name, ignoreCase = true) }
+
+    private fun stopLooking() { looking?.cancel(); looking = null; lookingAt = 0; lookingLost = false }
+
+    private fun appName(pkg: String): String = if (pkg.endsWith("permissioncontroller")) "Permission" else runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault("an app")
+
+    /** A chat's news is at the bottom, any other page's at the top. */
+    private fun pageText(texts: List<String>, app: String): String =
+        texts.joinToString("\n") { it.replace(Regex("\\s+"), " ").take(400) }.let { if (notice.isChat(app)) it.takeLast(3000) else it.take(3000) }
+
+    /** The AI that may see a screen nobody asked about: the home PC, or this phone's own. Null: neither is there, or the page has a box for a code. */
+    private fun watcher(root: AccessibilityNodeInfo): Brain? = when {
+        pc != null -> pc.takeIf { !mentionsSecret(hints(root).joinToString("\n")) }
+        modelInstalled() && phoneModelFits() -> local
+        else -> null
+    }
+
+    private fun look(found: Map<Moment, List<String>>, about: Int, root: AccessibilityNodeInfo, app: String, page: String, lost: String = "") {
+        if (about == lookingAt) return
+        stopLooking()
+        val ai = watcher(root) ?: return if (lost.isEmpty()) Unit else offerToListen()
+        lookingAt = about; lookingLost = lost.isNotEmpty()
+        looking = scope.launch {
+            for ((kind, lines) in found) {
+                val start = SystemClock.elapsedRealtime()
+                val now = java.time.LocalDateTime.now()
+                val reply = runCatching { ai.decide(notice.prompt(kind, app, if (ai === pc) hideCodes(page) else page, lost, now) /* a code never leaves the phone, not even to the PC */, notice.schema(kind)) }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; Log.w(TAG, "Couldn't look closer: ${it.javaClass.simpleName}" + if (debuggable) " ${it.message}" else "") }.getOrNull()
+                if (reply == null) { lookingAt = 0; lookingLost = false; if (lost.isNotEmpty()) offerToListen(); return@launch }
+                val seen = notice.read(kind, reply, page, lines, now)?.let(::checkFix)
+                // The reply quotes the screen, so it is only logged by debug builds.
+                if (debuggable) Log.d(TAG, "Looked for $kind in $app, ${SystemClock.elapsedRealtime() - start} ms: ${seen?.what ?: "nothing"} | $reply")
+                if (seen != null) { done(about); return@launch offer(seen, page.takeIf { lost.isEmpty() }) }
+            }
+            done(about)
+            if (lost.isNotEmpty()) offerToListen()
+        }
+    }
+
+    private fun done(about: Int) { lookingAt = 0; lookingLost = false; looked += about; if (looked.size > 200) looked.remove(looked.first()) }
+
+    private fun checkFix(t: Tip): Tip? {
+        if (t.kind != Moment.ERROR && t.kind != Moment.STUCK) return t
+        fun on(name: String) = android.provider.Settings.Global.getInt(contentResolver, name, 0) != 0
+        val real = realFix(t.what, airplane = on(android.provider.Settings.Global.AIRPLANE_MODE_ON), wifi = on(android.provider.Settings.Global.WIFI_ON),
+            location = getSystemService(android.location.LocationManager::class.java).isLocationEnabled)
+        return if (t.kind == Moment.STUCK) t else real?.let { t.copy(what = it, key = "${t.kind}:$it") }
+    }
+
+    private fun seemsStuck(why: String) {
+        val root = rootInActiveWindow ?: return
+        val pkg = root.packageName?.toString() ?: return
+        val page = pageText(readText(root).map { it.text }, "")
+        val secret = mentionsSecret(page + "\n" + hints(root).joinToString("\n"))
+        if (debuggable) Log.d(TAG, "Seems stuck: $why" + if (secret) ", but this page asks for a code" else "")
+        if (secret || isPrivateApp(pkg)) return
+        val lost = trail.joinToString(" > ")
+        // Only in Settings can the pages say what they are after. Anywhere else, just offer to listen.
+        if (pkg == "com.android.settings" && trail.size > 2) look(mapOf(Moment.STUCK to listOf(lost)), "stuck $lost".hashCode(), root, appName(pkg), page, lost)
+        else offerToListen()
+    }
+
+    private fun offerToListen() = offer(Tip(Moment.STUCK, "listen", "STUCK:listen"), null)
+
+    /** One quiet line at the top. It goes by itself, and nothing happens unless they tap the button. */
+    private fun offer(t: Tip, page: String?) {
+        val now = SystemClock.elapsedRealtime()
+        manners.forget(now)
+        val root = rootInActiveWindow ?: return
+        later?.let(handler::removeCallbacks); later = null
+        if (!mayWatch(root.packageName)) return
+        val wait = manners.wait(t, now) ?: return
+        val texts = readText(root).map { it.text }
+        // The AI took a moment: is this still the page it was about?
+        if (page != null) { val then = page.lines().toSet(); if (texts.count { it.replace(Regex("\\s+"), " ").take(400) in then } * 2 < texts.size) return }
+        // Another bubble was up a moment ago. If they are still on this page when it is this one's turn, it shows then.
+        if (wait > 0) { later = Runnable { offer(t, page) }.also { handler.postDelayed(it, wait + 50) }; return }
+        hideTip()
+        manners.shown(t, now)
+        if (t.day != null) settings.datesOffered += t.key
+        tipShown = t; tipPage = texts.map { it.hashCode() }.toSet()
+        val danger = t.kind == Moment.RISK || t.kind == Moment.ACCESS
+        val line = tipLine(t)
+        if (debuggable) Log.d(TAG, "Offered: $line")
+        tip.show(line, null, if (danger) Mood.DANGER else Mood.WAITING, high = true, actionLabel = text(when {
+            danger -> R.string.tip_what_now
+            t.kind == Moment.NEXT -> if (t.alarm) R.string.tip_set_alarm else R.string.tip_add
+            t.what == "listen" -> R.string.tip_tell
+            else -> R.string.tip_show_me
+        }), onAction = { hideTip(); manners.welcomed(t); accept(t, root.packageName?.toString().orEmpty()) }, onClose = { hideTip(); manners.wavedAway(t, SystemClock.elapsedRealtime()) })
+        handler.postDelayed(tipTimeout, if (danger) 40_000 else 20_000)
+    }
+
+    private fun tipLine(t: Tip): String = when (t.kind) {
+        Moment.ACCESS -> text(R.string.tip_access)
+        Moment.RISK -> text(when (t.what) {
+            "money" -> R.string.tip_risk_money; "code" -> R.string.tip_risk_code; "link" -> R.string.tip_risk_link; "call" -> R.string.tip_risk_call
+            "app" -> R.string.tip_risk_app; "prize" -> R.string.tip_risk_prize; else -> R.string.tip_risk_virus
+        })
+        Moment.NEXT -> text(if (t.alarm) R.string.tip_alarm else R.string.tip_calendar, t.title.ifBlank { text(R.string.tip_reminder) }, whenText(t))
+        Moment.ERROR -> text(R.string.tip_error, pageName(t.what))
+        Moment.STUCK -> if (t.what == "listen") text(R.string.offer_help) else text(R.string.tip_stuck, pageName(t.what))
+    }
+
+    private fun pageName(page: String): String = resources.getStringArray(R.array.tip_pages)[FIXES.indexOf(page)].let { name ->
+        if (settings.hindi) createConfigurationContext(android.content.res.Configuration(resources.configuration).apply { setLocale(Locale("hi", "IN")) }).resources.getStringArray(R.array.tip_pages)[FIXES.indexOf(page)] else name
+    }
+
+    private fun whenText(t: Tip): String {
+        val lang = if (settings.hindi) Locale("hi", "IN") else Locale.ENGLISH
+        val day = when (t.day) {
+            java.time.LocalDate.now() -> text(R.string.tip_today)
+            java.time.LocalDate.now().plusDays(1) -> text(R.string.tip_tomorrow)
+            else -> t.day!!.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", lang))
+        }
+        return t.time?.let { day + ", " + it.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", lang)) } ?: day
+    }
+
+    private val tipTimeout = Runnable { hideTip() }
+
+    private fun hideTip() {
+        handler.removeCallbacks(tipTimeout)
+        if (tipShown != null) tip.hide()
+        tipShown = null; tipPage = emptySet()
+    }
+
+    /** They said yes. */
+    private fun accept(t: Tip, pkg: String) {
+        if (debuggable) Log.d(TAG, "Accepted: ${t.kind} ${t.what}")
+        when (t.kind) {
+            Moment.ACCESS -> say(text(R.string.tip_access_do), null, Mood.WAITING)
+            Moment.RISK -> {
+                val advice = text(when (t.what) { "link", "virus" -> R.string.tip_risk_do_link; "app" -> R.string.tip_risk_do_app; else -> R.string.tip_risk_do })
+                voice.say(advice)
+                if (settings.hasTrusted) bubble.show(advice, null, Mood.DANGER, text(R.string.tip_call, settings.trustedLabel), { stopAll(); callTrusted() }, onClose = ::stopAll)
+                else bubble.show(advice, null, Mood.DANGER, onClose = ::stopAll)
+            }
+            Moment.NEXT -> if (t.alarm) setAlarm(t) else addToCalendar(t)
+            else -> if (t.what == "listen") listen() else goAndFix(t.what, pkg)
+        }
+    }
+
+    private fun setAlarm(t: Tip) {
+        val ok = runCatching { startActivity(Intent(android.provider.AlarmClock.ACTION_SET_ALARM).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(android.provider.AlarmClock.EXTRA_HOUR, t.time!!.hour).putExtra(android.provider.AlarmClock.EXTRA_MINUTES, t.time.minute)
+            .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, t.title).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)) }.isSuccess
+        say(if (ok) text(R.string.tip_alarm_done, whenText(t)) else text(R.string.tip_no_app), null, if (ok) Mood.DONE else Mood.NOT_SURE)
+        endRun()
+    }
+
+    /** Opens the calendar with everything filled in. They press Save, so nothing goes in unseen. */
+    private fun addToCalendar(t: Tip) {
+        val zone = java.time.ZoneId.systemDefault()
+        // An all-day event is stored at midnight UTC, whatever the time zone.
+        val start = (if (t.time != null) t.day!!.atTime(t.time).atZone(zone) else t.day!!.atStartOfDay(java.time.ZoneOffset.UTC)).toInstant().toEpochMilli()
+        val ok = runCatching { startActivity(Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(android.provider.CalendarContract.Events.TITLE, t.title).putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, start + 3_600_000).putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, t.time == null)) }.isSuccess
+        say(text(if (ok) R.string.tip_calendar_done else R.string.tip_no_app), null, if (ok) Mood.WAITING else Mood.NOT_SURE)
+        endRun()
+    }
+
+    /** Opens the settings page that fixes it, then circles the switch if there is one thing to press. */
+    private fun goAndFix(page: String, pkg: String) {
+        fun on(name: String) = android.provider.Settings.Global.getInt(contentResolver, name, 0) != 0
+        val (action, goal) = when (page) {
+            "wifi" -> "android.settings.WIFI_SETTINGS" to (if (on("wifi_on")) null else "turn on wifi")
+            "mobile data" -> "android.settings.WIRELESS_SETTINGS" to "mobile data"
+            "airplane mode" -> "android.settings.AIRPLANE_MODE_SETTINGS" to (if (on("airplane_mode_on")) "turn off airplane mode" else null)
+            "bluetooth" -> "android.settings.BLUETOOTH_SETTINGS" to (if (on("bluetooth_on")) null else "turn on bluetooth")
+            "location" -> "android.settings.LOCATION_SOURCE_SETTINGS" to "turn on location"
+            "sound" -> "android.settings.SOUND_SETTINGS" to null
+            "display" -> "android.settings.DISPLAY_SETTINGS" to null
+            "text size" -> "android.settings.DISPLAY_SETTINGS" to "font size"
+            "battery" -> Intent.ACTION_POWER_USAGE_SUMMARY to null
+            "storage" -> "android.settings.INTERNAL_STORAGE_SETTINGS" to null
+            "apps" -> "android.settings.APPLICATION_SETTINGS" to null
+            "app permissions" -> "android.settings.APPLICATION_DETAILS_SETTINGS" to "permissions"
+            "notifications" -> "android.settings.ALL_APPS_NOTIFICATION_SETTINGS" to null
+            "date and time" -> "android.settings.DATE_SETTINGS" to "automatic date and time"
+            "language" -> "android.settings.LOCALE_SETTINGS" to null
+            "security" -> "android.settings.SECURITY_SETTINGS" to null
+            "brightness", "screen timeout", "dark mode" -> "android.settings.DISPLAY_SETTINGS" to page
+            "ringtone", "volume" -> "android.settings.SOUND_SETTINGS" to page
+            "screen lock" -> "android.settings.SECURITY_SETTINGS" to page
+            "wallpaper", "software update" -> android.provider.Settings.ACTION_SETTINGS to page
+            else -> "android.settings.WIRELESS_SETTINGS" to "hotspot"
+        }
+        val open = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (page == "app permissions") data = Uri.fromParts("package", pkg, null) }
+        runCatching { startActivity(open) }.recoverCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        if (goal != null) handler.postDelayed({ if (question == null) start(goal) }, 1_500) // let the page open
+        else { say(text(if (page == "storage") R.string.tip_here_storage else R.string.tip_here, pageName(page)), null, Mood.WAITING); endRun() }
+    }
+
     // ---- In danger ----
     private fun trackWindow(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
@@ -924,6 +1201,7 @@ class NibService : AccessibilityService() {
     override fun onDestroy() {
         instance = null
         scope.cancel()
+        hideTip()
         if (::ink.isInitialized) runCatching { getSystemService(WindowManager::class.java).removeView(ink) }
         floating?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
         if (::bubble.isInitialized) bubble.hide()

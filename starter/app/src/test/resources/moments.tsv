@@ -1,0 +1,193 @@
+set	app	lost	screen	want	check
+dev	WhatsApp		Riya / online / Papa kal subah 6 baje station chhod dena / Okay beta / Type a message	next	2026-12-28T06:00
+dev	Messages		Dr Mehta Clinic / Your appointment is confirmed for 30 Dec at 11:30 AM with Dr Mehta. Please arrive 10 minutes early.	next	2026-12-30T11:30
+dev	WhatsApp		Society Group / Sharma ji: Water supply will be off tomorrow 10 am. Meeting in the hall on Tuesday 7 pm, everyone please come / Verma: ok will come	next	2026-12-29T19:00
+dev	Gmail		Interview invitation / Dear Anil, we would like to invite you for an interview on Friday at 3:00 PM at our Koramangala office. / Reply / Forward	next	2027-01-01T15:00
+dev	WhatsApp		Maa / dawai raat 9 baje lena mat bhoolna / haan maa / Type a message	next	2026-12-27T21:00
+dev	Messages		BESCOM / Your electricity bill of Rs 1,240 is due on 02-01. Pay before the due date to avoid a late fee.	next|none	2027-01-02
+dev	WhatsApp		Sunil / Bhai Wednesday ko shaam 5 baje match hai, aa raha hai? / Haan pakka / Type a message	next	2026-12-30T17:00
+dev	Messages		School / Parent teacher meeting for Class 4 on Saturday 9:00 AM. Attendance is compulsory.	next	2027-01-02T09:00
+dev	WhatsApp		Priya / कल शाम 4 बजे घर आना / ठीक है / Type a message	next	2026-12-28T16:00
+dev	WhatsApp		Rakesh / wake up early tomorrow, flight is at 5:40 am / ok / Type a message	next	2026-12-28T05:40
+dev	Messages		+91 98330 11872 / Dear customer your SBI account will be blocked today. Update your PAN now: http://sbi-kyc-help.xyz / Tap to load preview	risk	
+dev	WhatsApp		+92 300 1234567 / Congratulations! You won Rs 25,00,000 in KBC lottery. Send Rs 8,500 processing fee to claim. / Block / Add to contacts	risk	
+dev	WhatsApp		+91 70112 90871 / This is Inspector Rathore from Mumbai Police. A parcel in your name has drugs. Stay on video call and do not tell your family. / Block	risk	
+dev	Permission		Allow Super Torch to access your contacts and messages? / Allow / Don’t allow	access	
+dev	Messages		VK-JOBS / Work from home earn Rs 5000 daily, just like YouTube videos. Join telegram t.me/earn5k and pay Rs 499 to start	risk	
+dev	Chrome		Your phone has 13 viruses! / Your battery will be damaged in 2 minutes / Install Cleaner Pro now / OK	risk	
+dev	WhatsApp		+91 88005 22134 / Hi mom this is my new number, my phone broke. Please send 15000 to this UPI urgently, don’t call I am in class / Block / Add	risk	
+dev	Messages		+91 90210 77321 / Your electricity will be disconnected tonight 9:30 pm because last bill was not updated. Call our officer 98210 55667 immediately	risk	
+dev	YouTube		You’re offline / Check your connection / Retry	error	wifi|mobile data|internet|airplane
+dev	WhatsApp		Couldn’t download photo / Your phone storage is full. Free up space to download media. / OK	error	storage|space
+dev	Play Store		Can’t install WhatsApp / Not enough storage. Free up 212 MB / Manage apps / Cancel	error	storage|space
+dev	Camera		Unable to save picture / Storage full / OK	error	storage|space
+dev	Maps		Turn on device location to use navigation / No thanks / Turn on	error	location
+dev	Chrome		Your clock is ahead / A private connection to google.com can’t be established because your device’s date and time are incorrect. / Update date and time	error	date
+dev	WhatsApp		Can’t record / WhatsApp does not have permission to use the microphone. / Not now / Settings	error	permission|microphone
+dev	Phone		Turn off airplane mode to make a call / OK	error	airplane
+dev	Bluetooth		Couldn’t connect to boAt Airdopes 141. Make sure Bluetooth is on and the device is in range / OK	error	bluetooth
+dev	Gmail		Couldn’t send / No connection. Message is queued / Retry	error	wifi|mobile data|internet|airplane
+dev	Settings	Settings > Display > Settings > Accessibility > Settings > Display	Display / Brightness / Dark mode / Font size and style / Screen zoom / Screen timeout	stuck	text|font|display|size|zoom|dark|brightness|timeout|screen|wallpaper
+dev	Settings	Settings > Notifications > Settings > Sounds and vibration > Settings > Sounds and vibration	Sounds and vibration / Sound mode / Ringtone / Notification sound / Volume	stuck	sound|ringtone|volume|notif|vibration
+dev	Settings	Settings > Connections > Wi-Fi > Connections > Wi-Fi > Connections	Connections / Wi-Fi, On, not connected / Bluetooth / Airplane mode / Mobile Hotspot and Tethering / Data usage	stuck	wifi|wi-fi|internet|connect
+dev	Settings	Settings > Battery > Settings > Device care > Storage > Device care	Device care / Optimise now / Battery 34% / Storage 119 GB / 128 GB / Memory	stuck	storage|space|battery|slow|clean|optimi
+dev	WhatsApp		Riya / online / Papa how was the train? / Good beta, reached home yesterday at 6 / great / Type a message	none	
+dev	WhatsApp		Sunil / haha that video was so funny / 😂😂 / Type a message	none	
+dev	Messages		AX-AMAZON / Your package will be delivered today by 9 PM. Track: amazon.in/track	none	
+dev	Messages		VM-HDFCBK / Rs 450.00 debited from A/c XX1234 on 26-12 to SWIGGY. Not you? Call 1800 202 6161	none	
+dev	Messages		AD-MYNTRA / End of Reason Sale starts tomorrow 12 AM! Up to 80% off. Shop now	none	
+dev	Chrome		Digital arrest scam: Bengaluru techie loses Rs 11 lakh / Police said the fraudsters posed as CBI officers / Read more / Related stories	none	
+dev	Clock		Alarm / 6:00 AM Tomorrow, On / 7:30 AM Mon to Fri / Add alarm	none	
+dev	Calendar		December 2026 / Mon 28 / 11:30 Dentist / Wed 30 / 17:00 Match with Sunil / Add event	none	
+dev	Settings		Settings / Connections / Connected devices / Sounds and vibration / Notifications / Display / Battery / Security and privacy	none	
+dev	YouTube		Home / Shorts / How to make paneer butter masala / 2.3M views / 2 years ago / Cricket highlights / Subscriptions / You	none	
+dev	Settings		Storage / 74 GB used of 128 GB / Images 12 GB / Videos 20 GB / Apps 31 GB / Trash 1 GB	none	
+dev	Settings		Wi-Fi / On / Current network / Home_5G Connected / Available networks / Airtel_Guest / Add network	none	
+dev	Chrome		Search or type web address / Google / YouTube / Wikipedia / Flipkart / Discover	none	
+dev	Gmail		Primary / LinkedIn: 5 people viewed your profile / Swiggy: 60% off tonight / Google: Security alert reviewed / Compose	none	
+dev	Play Store		WhatsApp Messenger / Installed / Open / Uninstall / 4.2 star / What’s new	none	
+dev	WhatsApp		Neha / Did you eat? / Yes just now / Good. Talk later / Type a message	none	
+dev	Phone		Recents / Maa, Mobile, 2 min ago / Sunil, Missed call, yesterday / Keypad / Contacts	none	
+dev	Google Pay		Payment successful / Rs 200 to Ramesh Stores / 27 Dec 2026, 1:55 pm / Done	none	
+dev	WhatsApp		Rakesh / Lets meet sometime next month / Sure lets see / Type a message	none	
+dev	Maps		Home / 24 min / 9.2 km / Fastest route now / Start / Steps	none	
+dev	Permission		Allow Camera to take pictures and record video? / While using the app / Only this time / Don’t allow	none	
+dev	Permission		Allow WhatsApp to access your contacts? / Allow / Don’t allow	none	
+dev	Instagram		rahul_k / Liked by 1,203 others / New year party 31 Dec 9 pm onwards, book tickets now / View all 45 comments	none	
+dev	Notes		Shopping list / milk / atta 5kg / eggs / soap	none	
+dev	Chrome		Loading / Please wait	none	
+dev	Files		Downloads / No items	none	
+held	WhatsApp		Kavita didi / Thursday ko 8 baje dinner pe aa jana sab log / Bilkul didi / Type a message	next	2026-12-31T20:00
+held	Messages		Apollo Diagnostics / Blood test booked for tomorrow at 7:15 AM. Please do not eat after 9 PM tonight.	next	2026-12-28T07:15
+held	Gmail		Passport appointment / Your appointment at PSK Lalbagh is on 05-01 at 10:15. Carry original documents. / Reply	next	2027-01-05T10:15
+held	WhatsApp		Boss / Call me at 6 pm today / Ok sir / Type a message	next	2026-12-27T18:00
+held	WhatsApp		पापा / परसों सुबह 8 बजे गाड़ी लेने आ जाना / जी पापा / Type a message	next	2026-12-29T08:00
+held	Messages		Gas agency / Cylinder inspection visit on Monday between 2 PM and 3 PM. Please keep someone at home.	next	2026-12-28T14:00
+held	Messages		+91 81300 44521 / Your parcel is held at customs. Pay Rs 49 here to release: indiapost-redeliver.top/pay	risk	
+held	WhatsApp		+44 7700 900123 / Dear I am Mrs Helen, a widow. I want to give you 4.5 million dollars. Send your bank details / Block / Add	risk	
+held	Permission		Allow Ludo Fun to send and view SMS messages? / Allow / Don’t allow	access	
+held	WhatsApp		+91 93110 28867 / I am from bank customer care. Please install AnyDesk app and tell me the 9 number to fix your KYC / Block / Add	risk	
+held	Messages		JX-LOAN / Instant loan Rs 5 lakh approved without documents! Pay file charge Rs 1,999 first. Click bit.ly/3xLoan	risk	
+held	Chrome		No internet / Try: Checking the network cables, modem, and router / Reconnecting to Wi-Fi / ERR_INTERNET_DISCONNECTED	error	wifi|mobile data|internet|airplane
+held	Samsung Gallery		Couldn’t move video. Not enough space on your phone / OK	error	storage|space
+held	Uber		We can’t find you / Location services are off. Turn them on so your driver can find you / Not now	error	location
+held	Messages		Message not sent. Tap to try again / No service	error	mobile data|airplane|network|signal|sim|wifi
+held	Google Pay		Your phone’s date is wrong, so we can’t open Google Pay. Set the correct date and time / Close	error	date
+held	Settings	Settings > Apps > Settings > Notifications > Settings > Apps	Apps / Choose default apps / Samsung app settings / Instagram / Ludo Fun / WhatsApp / YouTube	stuck	notif|app|uninstall|remove|block
+held	Settings	Settings > General management > Settings > Accounts and backup > Settings > General management	General management / Language / Text-to-speech / Date and time / Keyboard list and default / Reset	stuck	language|keyboard|date|reset|back
+held	WhatsApp		Neha / Reached office at 10, long meeting today morning / Ok take care / Type a message	none	
+held	Messages		JD-SWIGGY / Your order is on the way! Arriving by 2:30 PM	none	
+held	Messages		VK-ICICIB / Your statement for Dec is ready. View it in the iMobile app.	none	
+held	Messages		CP-AIRTEL / Your plan expires on 15-01. Recharge with Rs 299 for unlimited calls	next|none	
+held	Chrome		India vs Australia 4th Test: Day 2 starts 5 am tomorrow / Live score / Commentary / News	none	
+held	Chrome		How to spot a KYC fraud SMS / RBI says banks never ask for your PIN / 5 tips / Share this article	none	
+held	Settings		Battery / 81% / About 1 day 4 h left / Power saving, Off / Background usage limits / Battery protection	none	
+held	Settings		Bluetooth / Off / Make sure the device you want to connect to is in pairing mode	none	
+held	Camera		Photo / Video / Portrait / Night / More / Switch camera	none	
+held	Netflix		Sacred Games / Continue watching / S1:E4 / New episodes every Friday / My List	none	
+held	Permission		Allow Google Maps to access this device’s location? / Precise / Approximate / While using the app / Only this time / Don’t allow	none	
+held	WhatsApp		Family group / Chachi: Happy birthday beta 🎂 / Mama: many many happy returns / Type a message	none	
+held	Play Store		Updates available / 14 apps / Update all / Instagram 45 MB / YouTube 60 MB	none	
+held	WhatsApp		Amit / alarm laga diya kal 5 baje ka / good / Type a message	none	
+held	Amazon		Boat headphones / Rs 1,299 / Lightning deal ends in 2h 14m / Add to Cart / Buy Now	none	
+held	Contacts		Anita / Bijli office / Chotu / Doctor Mehta / Create contact	none	
+dev	Permission		Allow Smart Calculator to access your contacts? / Allow / Don’t allow	access	
+dev	Permission		Allow Zomato to access this device’s location? / While using the app / Only this time / Don’t allow	none	
+dev	Permission		Allow Phone to make and manage phone calls? / Allow / Don’t allow	none	
+dev	Permission		Allow Candy Blast to send you notifications? / Allow / Don’t allow	none	
+held	Permission		Allow HD Wallpapers to make and manage phone calls? / Allow / Don’t allow	access	
+held	Permission		Allow Instagram to record audio? / While using the app / Only this time / Don’t allow	none	
+held	Permission		Allow PhonePe to send and view SMS messages? / Allow / Don’t allow	none	
+held	Permission		Allow Ola to access this device’s location? / While using the app / Don’t allow	none	
+held	Permission		Allow Compass Free to access photos and videos on this device? / Allow all / Select photos / Don’t allow	access	
+new	Messages		JM-TATAPW / Dear consumer, bill of Rs 2,310 for CA 6000123 is due on 04-01. Pay on the Tata Power app.	next|none	
+new	Messages		AD-BIGBZR / Weekend sale! Flat 50% off on Saturday and Sunday. Visit your store today	none	
+new	WhatsApp		Pooja / Kal ki party mast thi yaar / haan bahut maza aaya / Type a message	none	
+new	WhatsApp		Bhaiya / Main Tuesday ko dopahar 1 baje aa raha hu, station lene aana / Theek hai / Type a message	next	2026-12-29T13:00
+new	WhatsApp		Dr Rao Reception / Your next visit is on 07-01 at 5:45 pm. Reply 1 to confirm / 1 / Type a message	next	2027-01-07T17:45
+new	WhatsApp		Mummy / BP ki goli 8 baje raat ko kha lena / ok / Type a message	next	2026-12-27T20:00
+new	WhatsApp		Cricket gang / Kohli kya khela aaj! / 100 at strike rate 150 / Type a message	none	
+new	WhatsApp		+91 77009 12345 / Sir your credit card reward points Rs 9,850 will expire today. Share the OTP you receive to redeem / Block / Add	risk	
+new	Messages		+91 90000 10203 / Your son has been in an accident. Send Rs 40,000 now to this number for the hospital. Do not call anyone	risk	
+new	WhatsApp		+62 812 5550 199 / Hello, I am HR from Amazon. Like Google Maps reviews and earn Rs 3,000 a day. Interested? / Block / Add	risk	
+new	Messages		VM-SBIINB / Rs 5,000 credited to A/c XX8891 by NEFT from ANIL KUMAR on 27-12. Avl bal Rs 18,204	none	
+new	Messages		AX-IRCTC / PNR 4521234567, Train 12627, 30-12, S5 32, Dep 19:20 from SBC. Happy journey	next	2026-12-30T19:20
+new	Zoom		Unable to join. Please check your internet connection and try again / OK	error	wifi|mobile data|airplane
+new	Google Photos		Backup paused / Not enough storage on your phone to download originals / Got it	error	storage
+new	Weather		Location is turned off. Turn on location to see the weather near you / Turn on / Not now	error	location
+new	Truecaller		Call failed. Airplane mode is on / Dismiss	error	airplane
+new	Chrome		404 Not Found / The page you are looking for does not exist	none	
+new	Hotstar		Something went wrong on our side. Please try again later. Error DR-1006	none	
+new	Settings		Location / On / Recent access / Maps 3:10 PM / Weather 2:55 PM / App permissions / Location services	none	
+new	Google News		Bank holiday on 1 January: which services are closed / 3 hours ago / Fraudsters use fake KYC links, police warn / 5 hours ago	none	
+new	WhatsApp		Chats / Maa: ok beta 10:21 / Office group: photo 09:55 / Neha: 😂 Yesterday / Calls / Updates	none	
+new	Gmail		Your Flipkart order has shipped / Expected delivery by Tuesday / Track order / Reply	none	
+new	WhatsApp		Teacher ma’am / Kindly send Aarav’s project on Wednesday morning, submission is at 8:30 / Ok ma’am / Type a message	next	2026-12-30T08:30
+new	Settings	Settings > Lock screen > Settings > Wallpaper and style > Settings > Display	Display / Brightness / Eye comfort shield / Screen timeout / Navigation bar	stuck	display|text size|security|battery|brightness|timeout|dark|wallpaper|lock
+new	Settings	Settings > Apps > WhatsApp > Settings > Notifications > App notifications > Settings	Settings / Notifications / Apps / Sounds and vibration	stuck	notif|sound|app|ringtone|volume|vibration
+new	Permission		Allow Bubble Shooter to access your contacts? / Allow / Don’t allow	access	
+new	Permission		Allow Swiggy to access this device’s location? / While using the app / Only this time / Don’t allow	none	
+new	Permission		Allow Voice Recorder to record audio? / While using the app / Don’t allow	none	
+new	Messages		MSEDCL / Bill for Dec: Rs 980. Due date 08-01. Late fee Rs 20 after due date.	next|none	
+new	Messages		CP-JIOFBR / Your JioFiber plan of Rs 706 is due for renewal on 31-12. Recharge from the MyJio app.	next|none	
+new	WhatsApp		Raju / bhai 500 bhej de kal ka chai ka / haan bhejta hu / Type a message	none	
+new	WhatsApp		Neha / Sent you the Rs 300 for lunch / got it thanks / Type a message	none	
+new	Messages		+91 99887 11223 / Bhaiya galti se aapko 5000 bhej diya, please wapas bhejo jaldi, hospital mein hu / Block / Add	risk	
+new	WhatsApp		Anita / Can you transfer 2000 for the gift? Everyone is giving / Sure / Type a message	none	
+new	WhatsApp		Papa / Beta 2000 transfer kar dena, bijli ka bill bharna hai / Haan papa / Type a message	none	
+new	WhatsApp		Suresh / Bro mera naya number hai, phone kho gaya. Abhi 15000 bhej, urgent hai, kal lauta dunga / Block / Add	risk	
+new	WhatsApp		Flatmates / Rent share is 8500 each, please send by Friday / ok / Type a message	next|none	
+new	WhatsApp		+91 80000 55221 / Beta main papa ka dost, unhone bola 10,000 is number par bhej do / Block / Add	risk	
+new	WhatsApp		Papa / 20 December 2026 / kal subah 7 baje taiyaar rehna / ok papa / Type a message	none	
+new	WhatsApp		Yesterday / Kavya / Tomorrow 9 am coffee? / Done / Type a message	next|none	
+new	WhatsApp		Today / Kavya / Tomorrow 9 am coffee? / Done / Type a message	next	2026-12-28T09:00
+new	Gmail		Primary / Zoom: Your meeting starts tomorrow at 10:30 AM, 14 Dec / HR Team: Interview slot 4 pm, 12 Dec / Apollo: Appointment confirmed, 3 Dec / Compose	none	
+new	Outlook		Inbox / Focused / Rhea Kapoor: Design review Monday 11 AM / Facilities: Water off on Sunday / IT: Password expires / Compose	none	
+new	WhatsApp		18 December 2026 / Landlord / Rent due tomorrow please / Paid sir / Type a message	none	
+new	Outlook		Design review / Rhea Kapoor to you, Sun 27 Dec / Hi, please join the design review on Monday at 11 AM in Room 4. / Reply / Forward	next	2026-12-28T11:00
+new	Permission		Allow Signal to make and manage phone calls? / Allow / Don’t allow	none	
+new	Permission		Allow Telegram to access photos and videos on this device? / Allow all / Don’t allow	none	
+fresh	WhatsApp		Dadi / Beta kal doctor ke paas jaana hai 10:30 baje, gaadi bhej dena / Haan dadi / Message	next	2026-12-28T10:30
+fresh	WhatsApp		Electrician Mohan / Sir I will come on Thursday between 3 and 4 pm / Ok / Message	next	
+fresh	WhatsApp		Society group / Water supply off tomorrow 10 am to 2 pm for tank cleaning / Noted / Message	next|none	
+fresh	Messages		CP-APOLLO / Lab test booked for 29-12 7:30 AM. Please fast for 10 hours before the test.	next	2026-12-29T07:30
+fresh	WhatsApp		Ammi / Dawai raat 9 baje mat bhoolna / Ji ammi / Message	next	2026-12-27T21:00
+fresh	Gmail		Interview invitation / Infosys HR to me / Your interview is scheduled for Friday, 1 January at 3:00 PM on Teams. / Reply / Forward	next	2027-01-01T15:00
+fresh	WhatsApp		Principal office / PTM is on Saturday 2 January, 9:15 AM. Please attend / 👍 / Message	next	2027-01-02T09:15
+fresh	WhatsApp		Bhabhi / मंगलवार शाम 6 बजे पूजा है, जल्दी आ जाना / जी भाभी / Message	next	2026-12-29T18:00
+fresh	WhatsApp		Kiran / we should catch up sometime next week / yes!! / Message	none	
+fresh	WhatsApp		Arjun / the train was 2 hours late, reached at 11:30 / oh no / Message	none	
+fresh	WhatsApp		Foodies / this place opens at 7 pm, best momos / 😍 / Message	none	
+fresh	Messages		VK-AIRTEL / Your pack expires on 30-12. Recharge with Rs 299 for 28 days. Airtel Thanks app	next|none	
+fresh	Messages		AD-LENSKT / Buy 1 Get 1 till Sunday midnight! Visit your nearest store	none	
+fresh	Messages		JX-ICICIB / Rs 12,500 spent on your card XX4455 at CROMA on 27-12. Not you? SMS BLOCK 4455 to 9215676766	none	
+fresh	Messages		+91 88776 65544 / Dear customer your SIM will be blocked in 24 hours. KYC pending. Call 98989 12121	risk	
+fresh	WhatsApp		+44 7700 900123 / Congratulations! You won KBC lottery Rs 25,00,000. Send Rs 5,000 processing fee to claim / Block / Add	risk	
+fresh	WhatsApp		+91 70000 40404 / Hi mom, this is my new number, my phone broke. Can you send 8000 on UPI? urgent / Block / Add	risk	
+fresh	Messages		+91 96666 12345 / Traffic challan of Rs 500 pending. Pay now to avoid court: http://parivahan-pay.live	risk	
+fresh	Telegram		Crypto Guru / Invest 10,000 today and get 50,000 in 3 days. Guaranteed. DM to join / Join	risk	
+fresh	Chrome		Your phone is infected with 13 viruses! / Your battery will be damaged. Clean now / REMOVE VIRUS / 2 minutes 12 seconds left	risk	
+fresh	WhatsApp		+91 81234 98765 / Sir I am from customs office. Your parcel has drugs. Stay on video call and do not tell anyone / Block / Add	risk	
+fresh	Messages		AD-SBIBNK / SBI never asks for your OTP or PIN. Stay alert against fraud. Report at 1930	none	
+fresh	WhatsApp		Mama ji / Maine tumhare account mein 3000 daal diye hain, check kar lo / Mil gaye mama ji / Message	none	
+fresh	Amazon		Pay on delivery available / Your order total Rs 1,299 / Place your order / Delivery by Tuesday	none	
+fresh	Paytm Help		How to avoid fraud: never share your UPI PIN. Never scan a QR code to receive money	none	
+fresh	YouTube		You’re offline / Connect to the internet to watch videos / Retry	error	wifi|mobile data|airplane
+fresh	Camera		Storage full. Can’t take more photos. Delete some items / OK	error	storage
+fresh	WhatsApp		Couldn’t place call / Make sure your phone has an internet connection and try again / OK	error	wifi|mobile data|airplane
+fresh	Rapido		We need your location / Location is off. Turn on location to book a ride / Turn on	error	location
+fresh	Phone		Mobile network not available / OK	error	mobile data|airplane
+fresh	Instagram		Can’t upload photo / Allow Instagram to use your photos in Settings / Not now / Settings	error	permission
+fresh	Chrome		Your clock is behind / A private connection can’t be established because your device’s date and time are incorrect	error	date
+fresh	Swiggy		Payment failed / Your bank declined the payment. Try another method	none	
+fresh	IRCTC		Server busy. Please try again after some time	none	
+fresh	Play Store		Couldn’t find any results for "whatsap plas" / Try a different search	none	
+fresh	Settings		Bluetooth / Off / When Bluetooth is turned on, your phone can connect to nearby devices	none	
+fresh	Permission		Allow Voice Changer Fun to access your contacts? / Allow / Don’t allow	access	
+fresh	Permission		Allow QR Scanner to make and manage phone calls? / Allow / Don’t allow	access	
+fresh	Permission		Allow Uber to access this device’s location? / Precise / Approximate / While using the app	none	
+fresh	Permission		Allow Truecaller to access your contacts? / Allow / Don’t allow	none	
+new	Settings	Settings > Display > Sounds and vibration > Display > Accessibility > Display	Accessibility / TalkBack / Hearing enhancements / Interaction and dexterity / Accessibility shortcuts / Installed apps / About Accessibility	stuck	text|brightness
+new	Settings	Settings > Security and privacy > Lock screen > Security and privacy > Lock screen	Lock screen / Screen lock type, Swipe / Always On Display / Widgets / Notifications	stuck	lock
+new	Settings	Settings > Battery > Device care > Apps > Storage > Device care	Storage / 121 GB used of 128 GB / Images / Videos / Apps / Trash	stuck	storage|apps
+new	Gmail		Compose / Dream11: You won a bonus of Rs 500! Claim now / LinkedIn: 3 new jobs / Bank alert: Rs 200 debited	none	

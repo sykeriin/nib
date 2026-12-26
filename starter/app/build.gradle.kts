@@ -9,6 +9,8 @@ val localProps = Properties().apply { rootProject.file("local.properties").takeI
 // shortcut: the pad ships too, so someone who decompiles the app can still get the key; a server holding it is the real fix.
 val cloudKeyBytes = localProps.getProperty("nib.cloudKey", "").toByteArray()
 val cloudPad = ByteArray(cloudKeyBytes.size).also { SecureRandom().nextBytes(it) }
+// nib.pcUrl and nib.pcKey (also never committed): a PC on the home network that runs the AI, for debug builds only.
+fun pc(name: String) = "\"" + localProps.getProperty(name, "").trim() + "\""
 fun javaBytes(b: ByteArray) = "new byte[]{" + b.joinToString(",") + "}"
 
 android {
@@ -24,16 +26,20 @@ android {
         buildConfigField("byte[]", "CLOUD_KEY_B", javaBytes(cloudPad))
         ndk {
             abiFilters += "arm64-v8a"
-            // gradlew "-Pnib.emulator=true" ...: also pack x86_64 so llama.cpp runs natively on a PC emulator.
+            // gradlew "-Pnib.emulator=true" ...: also pack x86_64 so the model runs natively on a PC emulator.
             if (providers.gradleProperty("nib.emulator").isPresent) abiFilters += "x86_64"
         }
+    }
+    buildTypes {
+        debug { buildConfigField("String", "PC_URL", pc("nib.pcUrl")); buildConfigField("String", "PC_KEY", pc("nib.pcKey")) }
+        release { buildConfigField("String", "PC_URL", "\"\""); buildConfigField("String", "PC_KEY", "\"\"") }
     }
     buildFeatures { buildConfig = true }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
-    implementation("io.github.ljcamargo:llamacpp-kotlin:0.5.1")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("androidx.camera:camera-core:1.7.0")
     implementation("androidx.camera:camera-camera2:1.7.0")

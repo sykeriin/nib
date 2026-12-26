@@ -14,6 +14,11 @@ private val rushes = Regex(
 /** A page with a code, PIN or CVV on it. Such a screen is never sent to the cloud. */
 fun mentionsSecret(text: String): Boolean = asksForCode.containsMatchIn(text)
 
+private val aboutCodes = Regex("(?i)\\b(code|passcode|password|pin|otp)\\b|कोड|ओटीपी|पिन|पासवर्ड")
+
+/** On a page that talks about codes, hides every number that could be one, so "share the OTP" can be checked without the OTP leaving the phone. */
+fun hideCodes(text: String): String = if (mentionsSecret(text) || aboutCodes.containsMatchIn(text)) text.replace(Regex("(?<!\\d)\\d(?:[ -]?\\d){3,7}(?!\\d)"), "####") else text
+
 /** True when a page asks for a secret AND something else about it is wrong. One sign alone stays quiet. */
 fun looksLikeScam(pageText: String, cameFromMessageLink: Boolean, knownSite: Boolean): Boolean =
     !knownSite && asksForCode.containsMatchIn(pageText) &&

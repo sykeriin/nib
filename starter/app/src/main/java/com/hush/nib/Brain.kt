@@ -1,8 +1,17 @@
 package com.hush.nib
 
 import android.content.Context
-import android.net.Uri
-import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.util.Log
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.ResponseFormat
+import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.ThinkingConfig
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -12,7 +21,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import org.nehuatl.llamacpp.LlamaAndroid
 
 /** One question at a time, always off the main thread. The model only chooses; plain code checks the answer. */
 interface Brain {
@@ -20,82 +28,110 @@ interface Brain {
     suspend fun ask(prompt: String): String
     /** A longer answer, a few sentences, for the camera tutorials. */
     suspend fun tell(prompt: String): String = ask(prompt)
+    /** One small decision, answered as JSON in the shape of [schema]. */
+    suspend fun decide(prompt: String, schema: String): String = throw UnsupportedOperationException()
     fun close() {}
 }
 
 private const val SYSTEM = "You are Nib, a helper on a phone. You reply in exactly the format asked for, nothing else."
 
-/** SmolLM3's chat format. /no_think and the empty think block stop it reasoning out loud first. */
-fun smolPrompt(user: String): String {
-    // Text copied off the screen must not be able to close our turn and start its own.
-    val safe = user.replace("<|", "< |")
-    return "<|im_start|>system\n$SYSTEM /no_think<|im_end|>\n<|im_start|>user\n$safe<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n"
-}
+/** Gemma marks turns with <|turn> and <turn|>: text copied off the screen must not be able to close ours and start its own. */
+fun safePrompt(user: String): String = user.replace("<|", "< |").replace("|>", "| >")
 
 fun stripThinking(reply: String): String = reply.replace(Regex("(?s)<think>.*?</think>"), "").trim()
 
-/** SmolLM3-3B on the phone, run by llama.cpp. Nothing leaves the device. */
+/** Gemma 4 on the phone (see [phoneModel]), run by Google's LiteRT-LM on the graphics chip, or the processor if that fails. Nothing leaves the device. */
 class LocalBrain(private val context: Context) : Brain {
     private val lock = Mutex()
-    private val llama by lazy { LlamaAndroid(context.contentResolver) }
-    private var id: Int? = null
-    private val reply = StringBuilder() // filled by startEngine's token callback; the lock keeps one ask at a time
+    private var engine: Engine? = null
+
+    val isLoaded get() = engine != null
 
     /** Can take a while the first time. Call it when Nib is switched on, not when someone asks. */
     override suspend fun warmUp() = lock.withLock { withContext(Dispatchers.IO) { ready() }; Unit }
 
-    override suspend fun ask(prompt: String): String = run(prompt, 4, listOf("<|im_end|>", "\n"))
-    override suspend fun tell(prompt: String): String = run(prompt, 260, listOf("<|im_end|>"))
+    override suspend fun ask(prompt: String): String = run(prompt, 12) // one number, or "none"
+    override suspend fun tell(prompt: String): String = run(prompt, 260)
+    override suspend fun decide(prompt: String, schema: String): String = run(prompt, 160, schema)
 
-    private suspend fun run(prompt: String, nPredict: Int, stop: List<String>): String = lock.withLock {
+    private suspend fun run(prompt: String, maxTokens: Int, schema: String? = null): String = lock.withLock {
         withContext(Dispatchers.IO) {
-            val ctx = ready()
-            reply.setLength(0)
-            llama.launchCompletion(
-                ctx,
-                mapOf(
-                    "prompt" to smolPrompt(prompt),
-                    "temperature" to 0.0, "top_k" to 1,
-                    "n_predict" to nPredict, // picks ask for one number; tutorials get a few lines
-                    "stop" to stop,
-                    // The library hands out text only token by token, to startEngine's callback.
-                    "emit_partial_completion" to true,
-                ),
-            ) ?: error("The model did not answer")
-            stripThinking(reply.toString())
+            val start = SystemClock.elapsedRealtime()
+            // A new conversation each time: no question sees the one before it.
+            val config = ConversationConfig(
+                systemInstruction = if (schema == null) Contents.of(SYSTEM) else null,
+                enableResponseFormat = schema != null,
+                samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0),
+                thinkingConfig = ThinkingConfig(false),
+            )
+            ready().createConversation(config).use { it.sendMessage(safePrompt(prompt), maxOutputToken = maxTokens, responseFormat = schema?.let(ResponseFormat::json)) }
+                .contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }.trim()
+                .also { Log.i("Nib", "Phone model answered in ${SystemClock.elapsedRealtime() - start} ms") }
         }
     }
 
-    private fun ready(): Int = id ?: run {
-        val model = File(context.getExternalFilesDir(null), MODEL_FILE)
-        check(model.exists()) { "Model missing. Push it to ${model.path}" }
-        val fd = ParcelFileDescriptor.open(model, ParcelFileDescriptor.MODE_READ_ONLY).detachFd()
-        // After the open: a plain "can't open" must not look like a native crash and block loading next time.
-        Diagnostics.loadingMarker(context).writeText("loading") // a native crash leaves this behind
-        val started = llama.startEngine(
-            mapOf(
-                "model" to Uri.fromFile(model).toString(), "model_fd" to fd,
-                // mmap: the weights stay backed by the file, so Android can page them out instead of killing Nib (it did, at 2.5 GB).
-                "use_mmap" to true, "use_mlock" to false, "embedding" to false, "vocab_only" to false,
-                "n_ctx" to 4096, "n_batch" to 512, "n_threads" to 0, "n_gpu_layers" to 0,
-                "lora" to "", "lora_scaled" to 1.0, "rope_freq_base" to 0.0, "rope_freq_scale" to 0.0,
-            ),
-        ) { reply.append(it) }
-        Diagnostics.loadingMarker(context).delete()
-        checkNotNull(started) { "The model did not load" }
-        (started["contextId"] as Number).toInt().also { id = it }
+    private fun ready(): Engine = engine ?: run {
+        val model = File(context.getExternalFilesDir(null), phoneModel(context).file)
+        check(model.canRead()) { "Model missing. Push it to ${model.path}" }
+        val marker = Diagnostics.loadingMarker(context)
+        // Nib died while loading last time, maybe in the graphics driver: use the processor this once.
+        val backends = if (marker.exists()) listOf(Backend.CPU()) else listOf(Backend.GPU(), Backend.CPU())
+        marker.writeText("loading") // a native crash leaves this behind
+        var failed: Throwable? = null
+        for (b in backends) {
+            val start = SystemClock.elapsedRealtime()
+            val e = Engine(EngineConfig(modelPath = model.path, backend = b, maxNumTokens = 4096, cacheDir = context.cacheDir.path))
+            runCatching { e.initialize() }.onSuccess {
+                marker.delete()
+                Log.i("Nib", "Phone model loaded on ${b.name} in ${SystemClock.elapsedRealtime() - start} ms")
+                engine = e
+                return e
+            }.onFailure { failed = it; Log.w("Nib", "Phone model can't use ${b.name}: ${it.message}"); runCatching { e.close() } }
+        }
+        marker.delete()
+        throw IllegalStateException("The model did not load", failed)
     }
 
     override fun close() {
-        id?.let { runCatching { llama.releaseContext(it) } }
-        id = null
+        runCatching { engine?.close() }
+        engine = null
     }
 
-    /** Frees the model's memory (about 2 GB) once no question is using it. */
+    /** Frees the model's memory once no question is using it. */
     suspend fun unload() = lock.withLock { close() }
-
-    companion object { const val MODEL_FILE = "SmolLM3-Q4_K_M.gguf" }
 }
+
+/** A PC on the home network that runs the AI (tools/pc/nib_server.py), for phones too small for the model. Debug builds only. */
+class PcBrain(private val url: String, private val key: String) : Brain {
+    override suspend fun ask(prompt: String): String = send(prompt, 12)
+    override suspend fun tell(prompt: String): String = send(prompt, 260)
+    override suspend fun decide(prompt: String, schema: String): String = send(prompt, 160, schema)
+
+    private suspend fun send(prompt: String, maxTokens: Int, schema: String? = null): String = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("max_tokens", maxTokens).put("messages", JSONArray().apply {
+            if (schema == null) put(JSONObject().put("role", "system").put("content", SYSTEM))
+            put(JSONObject().put("role", "user").put("content", safePrompt(prompt)))
+        })
+        if (schema != null) body.put("response_format", JSONObject().put("type", "json_schema").put("json_schema", JSONObject().put("name", "answer").put("schema", JSONObject(schema))))
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"; c.doOutput = true; c.instanceFollowRedirects = false
+            c.connectTimeout = 2_000; c.readTimeout = 20_000
+            c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("Authorization", "Bearer $key")
+            c.outputStream.use { it.write(body.toString().toByteArray()) }
+            check(c.responseCode == 200) { "The PC said ${c.responseCode}" }
+            cloudReply(c.inputStream.bufferedReader().use { it.readText() })
+        } finally { c.disconnect() }
+    }
+}
+
+/** True for http to an address inside the home (10.x, 172.16-31.x, 192.168.x), written as numbers. */
+fun isHomePc(url: String): Boolean = runCatching {
+    val u = java.net.URI(url.trim())
+    val n = u.host.split(".").map { it.toInt() }
+    u.scheme == "http" && u.rawUserInfo == null && n.size == 4 && n.all { it in 0..255 } &&
+        (n[0] == 10 || (n[0] == 172 && n[1] in 16..31) || (n[0] == 192 && n[1] == 168))
+}.getOrDefault(false)
 
 /** An https address only: the question and the key are never sent in the clear. */
 /** https anywhere, or plain http only to this phone itself (a laptop reached over the USB cable). */
@@ -146,8 +182,21 @@ class Offline : IllegalStateException("No network")
 /** Tried in order after the chosen model fails. OpenRouter-style names; the last two cost nothing. */
 val CLOUD_FALLBACKS = listOf("google/gemma-4-26b-a4b-it", "deepseek/deepseek-v4-flash", "nvidia/nemotron-3.5-lightning:free", "openrouter/free")
 
-/** Free memory needed before loading the phone's model (about 2 GB) on top of everything else. */
-fun roomForPhoneModel(availBytes: Long, lowMemory: Boolean): Boolean = !lowMemory && availBytes >= 3L * 1024 * 1024 * 1024
+/** A model file for this phone. Pinned to one commit: "main" could change under us, and the size check would then throw the file away. */
+enum class PhoneModel(val file: String, val size: Long, val url: String) {
+    SMALL("gemma-4-E2B-it.litertlm", 2_481_831_936L, "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm"),
+    // The better judge of when to speak up (docs/PLAN.md): 56 of 58 test screens against 50. For phones with 12 GB or more, like the iQOO 16.
+    BIG("gemma-4-E4B-it.litertlm", 3_486_040_064L, "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/b36a48015f01c40eb6f973fc4dd3b7e67d1f734e/gemma-4-E4B-it.litertlm"),
+}
+
+/** Android reports a bit less than what is on the box: a 12 GB phone says about 11.5. */
+fun phoneModelFor(totalBytes: Long): PhoneModel = if (totalBytes >= 10_500_000_000L) PhoneModel.BIG else PhoneModel.SMALL
+
+fun phoneModel(c: Context): PhoneModel =
+    phoneModelFor(android.app.ActivityManager.MemoryInfo().also { c.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem)
+
+/** Room to load the phone's model on top of everything else that is running. */
+fun roomForPhoneModel(availBytes: Long, lowMemory: Boolean, model: PhoneModel = PhoneModel.SMALL): Boolean = !lowMemory && availBytes >= model.size + 500_000_000L
 
 fun isFreeModel(model: String) = model.endsWith(":free") || model == "openrouter/free"
 

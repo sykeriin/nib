@@ -53,7 +53,7 @@ object Diagnostics {
     fun report(c: Context): String = buildString {
         val am = c.getSystemService(ActivityManager::class.java)
         val mem = ActivityManager.MemoryInfo().also(am::getMemoryInfo)
-        val model = File(c.getExternalFilesDir(null), LocalBrain.MODEL_FILE)
+        val model = File(c.getExternalFilesDir(null), phoneModel(c).file)
         appendLine("Nib ${c.packageManager.getPackageInfo(c.packageName, 0).versionName}")
         appendLine("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${Build.SUPPORTED_ABIS.firstOrNull()}")
         appendLine("Memory: ${mem.totalMem / 1_000_000} MB total, ${mem.availMem / 1_000_000} MB free")

@@ -21,6 +21,42 @@
     <string name="say_yes_done">हाँ, हो गया</string>
     <string name="say_tap_this">%1$s पर दबाइए</string>
     <string name="say_cloud_failed">मॉडल से जवाब नहीं मिला।</string>
+    <string name="offer_help">मदद चाहिए?</string>
+    <string name="tip_tell">निब को बताएँ</string>
+    <string name="tip_show_me">दिखाओ</string>
+    <string name="tip_what_now">अब क्या करूँ?</string>
+    <string name="tip_set_alarm">अलार्म लगाओ</string>
+    <string name="tip_add">जोड़ दो</string>
+    <string name="tip_call">%1$s को फ़ोन करें</string>
+    <string name="tip_today">आज</string>
+    <string name="tip_tomorrow">कल</string>
+    <string name="tip_reminder">याद रखें</string>
+    <string name="tip_alarm">%1$s, %2$s। अलार्म लगा दूँ?</string>
+    <string name="tip_alarm_done">%1$s का अलार्म लग गया।</string>
+    <string name="tip_calendar">%1$s, %2$s। कैलेंडर में जोड़ दूँ?</string>
+    <string name="tip_calendar_done">देख लीजिए, फिर Save दबाइए।</string>
+    <string name="tip_no_app">इसके लिए कोई ऐप नहीं मिला।</string>
+    <string name="tip_error">इसके लिए %1$s चाहिए। ठीक करने में मदद करूँ?</string>
+    <string name="tip_stuck">%1$s ढूँढ रहे हैं? मैं दिखाता हूँ।</string>
+    <string name="tip_here">यह रहा: %1$s। और मदद चाहिए तो आवाज़ कम करने वाला बटन दबाए रखें।</string>
+    <string name="tip_here_storage">यह रही आपकी स्टोरेज। Videos या Images खोलकर जो नहीं चाहिए उसे मिटा दें।</string>
+    <string name="tip_access">सावधान। इस ऐप को इसकी ज़रूरत नहीं लगती।</string>
+    <string name="tip_access_do">Don’t allow दबाइए। ऐप का मुख्य काम फिर भी चलना चाहिए।</string>
+    <string name="tip_risk_money">सावधान। इस तरह पैसे माँगना अक्सर धोखा होता है।</string>
+    <string name="tip_risk_code">सावधान। कोई भी सच्चा आदमी आपका कोड या पिन नहीं माँगता।</string>
+    <string name="tip_risk_link">सावधान। यह लिंक धोखा हो सकता है।</string>
+    <string name="tip_risk_call">सावधान। यह नंबर किसी ठग का हो सकता है।</string>
+    <string name="tip_risk_app">सावधान। इस ऐप से कोई अजनबी आपका फ़ोन चला सकता है।</string>
+    <string name="tip_risk_prize">सावधान। अचानक इनाम या आसान कमाई अक्सर धोखा होती है।</string>
+    <string name="tip_risk_virus">सावधान। वायरस की यह चेतावनी शायद नकली है।</string>
+    <string name="tip_risk_do">जवाब न दें, पैसे न भेजें। पहले किसी अपने से पूछें। पैसे भेज दिए हों तो 1930 पर फ़ोन करें।</string>
+    <string name="tip_risk_do_link">इस पर कुछ न दबाएँ, पेज बंद कर दें। बैंक का नाम हो तो अपने कार्ड पर लिखे नंबर पर फ़ोन करें।</string>
+    <string name="tip_risk_do_app">इसे इंस्टॉल न करें और कोई नंबर न बताएँ। पहले किसी अपने से पूछें।</string>
+    <string-array name="tip_pages">
+        <item>वाई-फ़ाई</item><item>मोबाइल डेटा</item><item>एयरप्लेन मोड बंद</item><item>ब्लूटूथ</item><item>लोकेशन चालू</item><item>आवाज़ की सेटिंग</item><item>स्क्रीन की सेटिंग</item><item>बड़े अक्षर</item><item>बैटरी की सेटिंग</item><item>खाली जगह</item>
+        <item>आपके ऐप</item><item>ऐप की अनुमति</item><item>नोटिफ़िकेशन</item><item>सही तारीख और समय</item><item>भाषा की सेटिंग</item><item>सुरक्षा की सेटिंग</item><item>हॉटस्पॉट</item>
+        <item>स्क्रीन की रोशनी</item><item>स्क्रीन बंद होने का समय</item><item>डार्क मोड</item><item>वॉलपेपर</item><item>रिंगटोन</item><item>आवाज़</item><item>स्क्रीन लॉक</item><item>फ़ोन का अपडेट</item>
+    </string-array>
     <string name="say_no_model">मॉडल तैयार नहीं है।</string>
     <string name="say_not_sure_tap">शायद आप पहुँच गए हैं। गोला सही लगे तो आप दबाइए।</string>
 </resources>

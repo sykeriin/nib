@@ -131,7 +131,7 @@ These are targets. **None has been measured yet.**
 - A chat window
 - A general assistant that answers anything
 - Buying, paying or sending for someone
-- Live scanning of everything on screen. Nib reads the screen when asked, and for the scam check
+- Live scanning of everything on screen. Nib reads the screen when asked, for the scam check, and to notice moments to offer help (docs/PLAN.md). What it notices by itself never goes to the cloud
 - An iPhone version, because it doesn't let one app draw over others this way
 - Accounts, logins or a server
 

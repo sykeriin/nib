@@ -69,6 +69,13 @@ class Settings(context: Context) {
     var floatingButton: Boolean
         get() = p.getBoolean("floating", false)
         set(v) { p.edit().putBoolean("floating", v).apply() }
+    var offerHelp: Boolean
+        get() = p.getBoolean("offerHelp", true)
+        set(v) { p.edit().putBoolean("offerHelp", v).apply() }
+    /** Days and times already offered (never what they were for), so an old chat isn't offered again tomorrow. */
+    var datesOffered: List<String>
+        get() = (p.getString("datesOffered", "") ?: "").split(",").filter { it.isNotEmpty() }
+        set(v) { p.edit().putString("datesOffered", v.takeLast(50).joinToString(",")).apply() }
     var savedSites: Set<String>
         get() = (p.getString("sites", "") ?: "").lines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
         set(v) { p.edit().putString("sites", v.joinToString("\n")).apply() }

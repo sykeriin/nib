@@ -112,6 +112,7 @@ private fun Context.glyph(text: String, colour: Int) = TextView(this).apply {
 private fun Context.modeText(): Int {
     val s = Settings(this)
     return when {
+        isHomePc(BuildConfig.PC_URL) -> R.string.mode_pc
         s.useCloud -> R.string.mode_cloud
         ModelDownload.installed(this) -> R.string.mode_local
         else -> R.string.mode_basic
@@ -134,8 +135,8 @@ class HomeActivity : Activity() {
     private fun progressText(s: ModelDownload.State) = when (s) {
         is ModelDownload.Running -> getString(R.string.model_dl_running, s.percent)
         ModelDownload.Finishing -> getString(R.string.model_dl_finishing)
-        ModelDownload.Failed -> getString(R.string.model_dl_failed)
-        else -> getString(R.string.model_dl_body)
+        ModelDownload.Failed -> getString(R.string.model_dl_failed, phoneModel(this).size * 2 / 1e9)
+        else -> getString(R.string.model_dl_body, phoneModel(this).size / 1e9)
     }
 
     override fun onPause() { super.onPause(); ticker.removeCallbacks(tick) }
@@ -149,7 +150,7 @@ class HomeActivity : Activity() {
             bodyText(progressText(state), grey = true).also { if (running) progress = it },
         ).apply {
             if (running) ticker.postDelayed(tick, 2000)
-            else addView(bigButton(getString(if (state == ModelDownload.Failed) R.string.model_dl_retry else R.string.model_dl_start)) {
+            else addView(bigButton(if (state == ModelDownload.Failed) getString(R.string.model_dl_retry) else getString(R.string.model_dl_start, phoneModel(this@HomeActivity).size / 1e9)) {
                 ModelDownload.start(this@HomeActivity); render()
             })
         }
@@ -291,6 +292,7 @@ class SettingsActivity : Activity() {
         val voicePick = outlineButton(voiceText()) {}
         voicePick.setOnClickListener { pickVoice(this, s) { voicePick.text = voiceText() } }
         val floating = toggle(getString(R.string.setup_button), s.floatingButton)
+        val offerHelp = toggle(getString(R.string.setup_offer_help), s.offerHelp)
         val online = toggle(getString(R.string.setup_online_speech), s.onlineSpeech) // off unless switched on
         val hindi = toggle(getString(R.string.setup_hindi), s.hindi)
         val sendPhoto = toggle(getString(R.string.setup_send_photo), s.sendPhoto) // off unless switched on
@@ -323,7 +325,7 @@ class SettingsActivity : Activity() {
             s.useCloud = useCloud.isChecked; s.cloudUrl = cloudUrl.text.toString()
             s.cloudModel = cloudModel.text.toString(); s.cloudKey = cloudKey.text.toString()
             s.trustedName = name.text.toString(); s.trustedPhone = phone.text.toString(); s.ownerName = me.text.toString()
-            s.textThem = textThem.isChecked; s.voice = voice.isChecked; s.floatingButton = floating.isChecked; s.onlineSpeech = online.isChecked
+            s.textThem = textThem.isChecked; s.voice = voice.isChecked; s.floatingButton = floating.isChecked; s.offerHelp = offerHelp.isChecked; s.onlineSpeech = online.isChecked
             s.hindi = hindi.isChecked; s.sendPhoto = sendPhoto.isChecked
             s.savedSites = sites.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
             s.cards = cards.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -337,7 +339,7 @@ class SettingsActivity : Activity() {
         setContentView(navScreen(column(
             titleText(getString(R.string.settings_title)),
             headText(getString(R.string.setup_who_title)), name, phone, me, textThem,
-            headText(getString(R.string.settings_help)), voice, voicePick, hindi, floating, online,
+            headText(getString(R.string.settings_help)), voice, voicePick, hindi, floating, offerHelp, online,
             headText(getString(R.string.settings_model)), bodyText(getString(R.string.settings_model_note), grey = true),
             laptop, useCloud, cloudUrl, cloudModel, cloudKey, sendPhoto,
             headText(getString(R.string.settings_cards)), cards,
