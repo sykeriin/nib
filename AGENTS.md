@@ -37,7 +37,7 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ### 2026-12-27 (evening) — Siddharth (with Claude Code): settings questions go to the right page
 
-**The online key is refused.** Since at least 27 Dec the credit service answers "401: User not found" to our key, for every model. Until someone puts a new key in `starter/local.properties` (`nib.cloudKey=`) and rebuilds, cloud mode can't answer anything the phone can't work out by itself.
+**The online key is refused.** Since 23 Dec at the latest the credit service answers "401: User not found" to our key, for every model. Finalist teams get new credits. Until someone puts a new key in `starter/local.properties` (`nib.cloudKey=`) and rebuilds, cloud mode can't answer anything the phone can't work out by itself.
 
 **Settings questions.** Asked "make the text bigger" on the home screen, Nib looked for a button that says so and then sent people hunting through their apps. Now it works out which of 56 settings they mean, asks "That's in Settings: Size of text. Shall I open it?", opens the page by Android's own name for it, and circles the switch or slider (`SettingsGuide.kt`, and "The phone's own settings" in `NibService.kt`).
 
