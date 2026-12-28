@@ -7,6 +7,12 @@
     <string name="say_scroll_down">शायद नीचे है। नीचे स्क्रॉल करें, मैं फिर देखूँगा।</string>
     <string name="say_go_back">पीछे जाएँ, मैं फिर देखूँगा।</string>
     <string name="say_swipe_up">सारे ऐप देखने के लिए ऊपर स्वाइप करें</string>
+    <string name="say_in_settings">यह Settings में है: %1$s। खोल दूँ?</string>
+    <string name="say_open_it">खोलो</string>
+    <string name="say_slide">%1$s को ज़्यादा के लिए दाएँ, कम के लिए बाएँ खिसकाइए</string>
+    <string name="say_already_on">यह पहले से चालू है। बंद करना हो तभी दबाइए।</string>
+    <string name="say_already_off">यह पहले से बंद है। चालू करना हो तभी दबाइए।</string>
+    <string name="say_right_page">यही सही पेज है। जो चाहिए वह यहीं है।</string>
     <string name="say_swipe_down">स्क्रीन के ऊपर दाईं ओर से नीचे स्वाइप करें</string>
     <string name="say_search_apps">Search दबाकर ऐप का नाम लिखें</string>
     <string name="say_hi">नमस्ते! बताइए, क्या करना है?</string>

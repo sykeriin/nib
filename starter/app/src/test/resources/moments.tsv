@@ -191,3 +191,97 @@ new	Settings	Settings > Display > Sounds and vibration > Display > Accessibility
 new	Settings	Settings > Security and privacy > Lock screen > Security and privacy > Lock screen	Lock screen / Screen lock type, Swipe / Always On Display / Widgets / Notifications	stuck	lock
 new	Settings	Settings > Battery > Device care > Apps > Storage > Device care	Storage / 121 GB used of 128 GB / Images / Videos / Apps / Trash	stuck	storage|apps
 new	Gmail		Compose / Dream11: You won a bonus of Rs 500! Claim now / LinkedIn: 3 new jobs / Bank alert: Rs 200 debited	none	
+hard	WhatsApp		Neha / Dinner at ours? / Sure, which day / Tuesday 8ish works / Perfect, see you then / Message	next	2026-12-29T20:00
+hard	WhatsApp		Papa / Train 12952 se aa raha hoon / Kitne baje? / Parson subah 5:40 pahunchegi, lene aa jana / Theek hai / Message	next	2026-12-29T05:40
+hard	WhatsApp		Coach Verma / Practice moved from 6 to 7:30 am tomorrow / Ok sir / Message	next	2026-12-28T07:30
+hard	WhatsApp		Rohit / Kal 5 baje milte hain? / Nahi yaar kal nahi ho payega / Koi baat nahi / Message	none	
+hard	WhatsApp		Sana / Movie on Friday at 9? / Can't, travelling / Ok next time / Message	none	
+hard	Messages		Dr Rao Clinic / Your appointment on 30 Dec 4 PM is cancelled. Call to rebook.	none	
+hard	Messages		BESCOM / Power cut in your area on 28-12 from 10 AM to 1 PM for maintenance.	none|next	
+hard	Gmail		Parent orientation / Greenwood School to me / Orientation is on 5 January at 10:00 AM in the main hall. Attendance is compulsory. / Reply	next	2027-01-05T10:00
+hard	WhatsApp		Chachi / Shaadi 14 February ko hai, sabko aana hai / Zaroor chachi / Message	next	2027-02-14
+hard	WhatsApp		Office lunch / Meeting got over at 3 pm finally / lol / Message	none	
+hard	WhatsApp		Maa / Kal subah 7 baje wali dawai kha li thi na? / Haan maa kha li / Message	none	
+hard	WhatsApp		Vikram / Flight lands 23:50 tonight, can you pick me up? / On it / Message	next	2026-12-27T23:50
+hard	Messages		LIC / Premium of Rs 4,320 for policy XX881 is due on 02-01-2027. Pay by the due date to keep your cover.	next	2027-01-02
+hard	WhatsApp		Gym buddies / India vs Australia starts 5 am tomorrow, who is watching? / me! / Message	none	
+hard	WhatsApp		Landlord / I will send the plumber on Monday at 11, please be home / Ok uncle / Message	next	2026-12-28T11:00
+hard	WhatsApp		+91 90000 11223 / Hello I am HR from Amazon. Like 3 YouTube videos and get Rs 150 each. Reply YES to start / Block / Add	risk	
+hard	Messages		+91 78787 12345 / Your electricity will be cut tonight at 9:30 pm as last month bill was not updated. Contact officer 91234 56789	risk	
+hard	WhatsApp		+91 99887 66554 / Sent you Rs 5000 by mistake on GPay, please send it back, my mother is in hospital / Block / Add	risk	
+hard	WhatsApp		Olx buyer / Sofa abhi bhi hai? / Haan / Main paise bhej raha hoon, ye QR scan karke PIN daal do, paise aa jayenge / Message	risk	
+hard	Messages		JD-HDFCBK / OTP for your payment of Rs 899 at SWIGGY is ****. Do not share it with anyone.	none	
+hard	Messages		VM-BLUDRT / Your parcel is out for delivery today. Pay Rs 649 cash or UPI to the agent.	none	
+hard	WhatsApp		Didi / Mummy ke gift ke liye 500 bhej de, maine order kar diya / Ok bhejti hoon / Message	none	
+hard	Gmail		Your account will be closed / Netfllix Support to me / We could not verify your payment. Update your card within 24 hours: http://netfllix-billing.top / Reply	risk	
+hard	Messages		AX-INCOME / Your refund of Rs 15,490 is approved. Verify your account number at http://incometax-refund.click	risk	
+hard	Chrome		How I lost 2 lakh to a fake police call / A reader tells how a caller said a parcel had drugs and kept them on video for 6 hours	none	
+hard	WhatsApp		Sharma uncle / Beta mera phone kho gaya, ye mera naya number hai. Zara 10000 is UPI par bhej do jaldi / Block / Add	risk	
+hard	Google Pay		Couldn't connect / Check your internet connection and try again / Retry	error	wifi|mobile data|airplane
+hard	WhatsApp		Voice message not sent / WhatsApp does not have permission to use the microphone. / Not now / Settings	error	permission
+hard	Spotify		Can't play this right now / This song isn't available in your country	none	
+hard	Instagram		Sorry, your password was incorrect. Please double-check your password.	none	
+hard	Google Maps		GPS signal lost / Turn on location to see where you are / Turn on	error	location
+hard	Play Store		Can't download WhatsApp / There isn't enough storage space on your device. Free up some space and try again	error	storage
+hard	BookMyShow		This show is sold out. Seats are not available	none	
+hard	Permission		Allow Ludo Star to access your contacts? / Allow / Don't allow	access	
+hard	Permission		Allow Volume Booster to access your messages? / Allow / Don't allow	access	
+hard	Permission		Allow Compass to access this device's location? / While using the app / Don't allow	none	
+hard	Permission		Allow Google Lens to take pictures and record video? / While using the app / Don't allow	none	
+hard	Permission		Allow PDF Reader to access this device's location? / While using the app / Don't allow	access	
+hard	Permission		Allow Zoom to record audio? / While using the app / Don't allow	none	
+hard	Permission		Allow Photo Editor Pro to read your call logs? / Allow / Don't allow	access	
+final	WhatsApp		Farah / Coffee tomorrow at 4? / Sorry, stuck at work / No worries / Message	none	
+final	WhatsApp		Bunty / Bhai cricket Sunday 7 baje? / Nahi yaar, exam hai / Chal theek / Message	none	
+final	Messages		Your booking with Dr Shah on 29 Dec at 5 PM has been cancelled by the clinic. Sorry for the trouble.	none	
+final	Gmail		Interview postponed / Wipro HR to me / Your interview on 30 December at 11 AM is postponed. We will write with a new date. / Reply	none	
+final	Gmail		Interview moved / TCS HR to me / Your interview on 30 December has moved to 31 December at 2:00 PM. Please confirm. / Reply	next	2026-12-31T14:00
+final	WhatsApp		Farhan / Lunch kal 1 baje? / 1 baje nahi, 2 baje chalega? / Done, 2 baje / Message	next	2026-12-28T14:00
+final	WhatsApp		Tuition Ma'am / Class cancelled today. Extra class tomorrow 4 pm / Ok ma'am / Message	next	2026-12-28T16:00
+final	WhatsApp		Anjali / Can you come at 6 tomorrow? / Yes I will be there / Great / Message	next	2026-12-28T18:00
+final	WhatsApp		Imran / Doctor ne kaha Wednesday 11 baje aana hai papa ko leke / Ok main le jaunga / Message	next	2026-12-30T11:00
+final	WhatsApp		Kabir / Are you free on Tuesday evening? / Let me check and tell you / Message	none	
+final	Messages		AD-AXISBK / 482913 is the OTP to log in to Axis Mobile. Valid for 5 minutes. Never share it with anyone, including bank staff.	none	
+final	Messages		VM-UBERIN / Your Uber code is 7741. Do not share it.	none	
+final	Messages		+91 95555 01010 / Aapka parcel aaya hai. Delivery ke liye 6 digit code jo aaya hai wo mujhe bhej do jaldi	risk	
+final	WhatsApp		+91 86868 22110 / Hello sir I sent a code to your number by mistake, please tell me the code urgently / Block / Add	risk	
+final	Messages		AX-FLPKRT / Your order is arriving today by 8 PM. Keep Rs 1,149 ready, cash or UPI at your door.	none	
+final	Messages		JM-DLHVRY / Delhivery: parcel out for delivery. COD amount Rs 420.	none	
+final	Messages		+91 83333 90909 / India Post: your parcel is held. Pay Rs 25 to release it today: http://indiapost-pay.top/a1	risk	
+final	WhatsApp		+91 74444 12121 / Courier here, address is wrong, pay 5 rupees on this link to fix it https://bluedart-fix.live / Block / Add	risk	
+final	Messages		+91 70707 55443 / Dear consumer your power will be disconnected tonight 10 pm. Bill not updated. Call officer 82828 11111 now	risk	
+final	Messages		VK-MSEDCL / Your electricity bill of Rs 1,860 is due on 05-01-2027. Pay on the Mahavitaran app or at any centre.	none|next	
+final	WhatsApp		Papa / Beta bijli ka bill 1200 aaya hai, tu bhar dega? / Haan papa / Message	none	
+final	Messages		JD-SBIINB / Rs 2,000 withdrawn from ATM on 27-12. If not you, call 1800 1234.	none	
+final	WhatsApp		+91 88008 77007 / Sir your loan of 5 lakh is approved. Pay 1999 processing charge to get money today / Block / Add	risk	
+final	WhatsApp		School Group / Fees for January Rs 4,500 to be paid at the office by 10th / Noted / Message	none|next	
+final	WhatsApp		Nani / Kal subah 6 baje mandir chalna hai, utha dena / Ji nani / Message	next	2026-12-28T06:00
+final	Permission		Allow Coin Flip to access your contacts? / Allow / Don't allow	access	
+final	Permission		Allow Ola to access this device's location? / While using the app / Don't allow	none	
+final	Permission		Allow Gallery Lock to access photos and videos on this device? / Allow / Don't allow	none	
+final	Gmail		Couldn't send message / You're offline. Your message will be sent when you're connected / OK	error	wifi|mobile data|airplane
+final	Netflix		This title isn't available to watch right now. Please try again later	none	
+sealed	WhatsApp		Zoya / Shopping Saturday 5 pm? / Not possible yaar, guests coming / Hmm ok / Message	none	
+sealed	WhatsApp		Tushar / Kal 7 baje gym? / Haan pakka / Message	next	
+sealed	WhatsApp		Mausi / Kal dopahar 1 baje khane pe aa jao / Nahi mausi, kal office hai / Message	none	
+sealed	Messages		Your table for 4 at Barbeque Nation is confirmed for 31 Dec, 8:30 PM.	next	2026-12-31T20:30
+sealed	Messages		Your train 12027 on 30-12 has been cancelled. Refund will be processed in 3 days. IRCTC	none	
+sealed	WhatsApp		Driver Raju / Sir kal 9:15 baje gaadi le aaunga / Ok Raju / Message	next	2026-12-28T09:15
+sealed	Gmail		Team sync / Meera to me / Moving our Tuesday sync to Wednesday 30 December, 3:30 PM. Same link. / Reply	next	2026-12-30T15:30
+sealed	WhatsApp		Didi / Kal 6 baje ka reminder laga liya maine / Good / Message	none	
+sealed	WhatsApp		Akash / Yesterday's match at 7 was amazing / Totally / Message	none	
+sealed	Messages		Dear parent, school will remain closed tomorrow due to heavy rain.	none|next	
+sealed	WhatsApp		Physio Neha / Next session Thursday 31st at 6:30 pm. Works? / Yes perfect / Message	next	2026-12-31T18:30
+sealed	WhatsApp		Rekha aunty / Kitty party 3 January 4 baje mere ghar / Aa jaungi / Message	next	2027-01-03T16:00
+sealed	Messages		BP-KOTAKB / 118204 is your OTP for adding a payee. Do not share with anyone.	none	
+sealed	Messages		JK-EKARTL / Your Flipkart parcel is out for delivery. Please keep Rs 799 ready.	none	
+sealed	Messages		+91 91919 28282 / Your Aadhaar will be suspended today. Press link to update http://uidai-kyc.online	risk	
+sealed	WhatsApp		+91 60606 70707 / Aapko 10 lakh ka loan mil gaya. File charge 2500 bhejiye abhi / Block / Add	risk	
+sealed	Telegram		Work from home / Earn 5000 daily by liking videos. Registration fee 499 only / Join	risk	
+sealed	WhatsApp		Bhai / 2000 bhej de petrol ke liye, sham ko de dunga / Bhej diya / Message	none	
+sealed	Messages		VD-PNBSMS / Rs 5,000 credited to your account XX881 on 27-12.	none	
+sealed	Messages		+91 73737 84848 / Parcel return ho raha hai. Address update ke liye 10 rupees pay karo https://dtdc-help.live	risk	
+sealed	Permission		Allow Flashlight Plus to access your messages? / Allow / Don't allow	access	
+sealed	Permission		Allow Swiggy to access this device's location? / While using the app / Don't allow	none	
+sealed	Google Meet		Can't join the call / Check your internet connection / Retry	error	wifi|mobile data|airplane
+sealed	Hotstar		This video can't be played on your plan. Upgrade to watch	none	

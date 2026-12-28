@@ -26,7 +26,8 @@ class Model:
         lm.set_min_log_severity(lm.LogSeverity.ERROR)
         cache = pathlib.Path(tempfile.gettempdir()) / "nib-ai-cache"
         cache.mkdir(exist_ok=True)
-        self.engine = lm.Engine(path, backend=lm.Backend.CPU() if cpu else lm.Backend.GPU(), max_num_tokens=4096, cache_dir=str(cache))
+        self.engine = lm.Engine(path, backend=lm.Backend.CPU() if cpu else lm.Backend.GPU(), max_num_tokens=4096, cache_dir=str(cache),
+                                speculative_decoding_config=lm.SpeculativeDecodingConfig(mode=lm.SpeculativeDecodingMode.ADAPTIVE))  # as in Brain.kt
         self.engine.__enter__()
         self.lock = threading.Lock()  # one question at a time, like the phone would
 

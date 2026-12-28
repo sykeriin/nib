@@ -1,0 +1,154 @@
+set	question	goal	before
+dev	turn on dark mode	^dark theme	cmd uimode night no
+dev	how do I make the text bigger	^font size	
+dev	my screen turns off too quickly	screen timeout	
+dev	change my ringtone	^ringtone	
+dev	connect to wifi	wi.?fi|page internet	
+dev	turn on bluetooth	^(use )?bluetooth	cmd bluetooth_manager disable
+dev	my battery finishes too fast	use battery saver	
+dev	how much storage do I have left	storage	
+dev	how do I uninstall an app	remove or stop|page (see )?all .*apps|page app management	
+dev	stop notifications from apps	notifications from apps|page app notifications	
+dev	set a PIN on my phone	screen lock	
+dev	add my fingerprint	^fingerprint	
+dev	change the phone language to Hindi	add a language	
+dev	the time on my phone is wrong	date and time	
+dev	update my phone	check for update	
+dev	turn on hotspot	hotspot	
+dev	turn off my location	use location	cmd location set-location-enabled true
+dev	change my wallpaper	wallpaper	
+dev	turn on do not disturb	turn on now	
+dev	make my phone read the screen to me	select to speak	
+dev	what is my android version	^android version	
+dev	turn on battery percentage	battery percentage	
+dev	use gestures instead of the buttons	navigation mode	
+dev	stop an app from using my microphone	permission manager	
+dev	change my keyboard	keyboard	
+dev	phone ki awaaz badhao	volume	
+dev	settings mein net kaise on kare	mobile data=on|wi.?fi	
+dev	turn on dark mode please	^dark theme=on	cmd uimode night yes
+dev	switch off dark mode	^dark theme	cmd uimode night yes
+dev	turn on location	use location=on	cmd location set-location-enabled true
+dev	turn on wifi	use wi.?fi	svc wifi disable
+dev	is my wifi on	use wi.?fi=on	svc wifi enable
+held	letters are too small to read	^font size	
+held	keep the display on for longer	screen timeout	
+held	turn on airplane mode	^airplane mode	
+held	who can I call in an emergency from the lock screen	safety|emergency	
+held	how long did I use my phone today	wellbeing	
+held	set chrome as my default browser	default app	
+held	my phone makes no sound when it rings	^ring	
+held	zoom in on everything on the screen	magnif	
+held	add another google account	add account	
+held	erase everything on this phone	^reset	
+held	save power	use battery saver	
+held	screen should turn sideways when I tilt it	auto.?rotate	settings put system accelerometer_rotation 0
+held	how much internet have I used	how much internet	
+held	back up my photos and contacts	^back ?up	
+held	change how loud my alarm is	^alarm	
+held	put a password on my phone	screen lock	
+held	remove a game I do not play	remove or stop|page (see )?all .*apps|page app management	
+held	make the screen less bright	^brightness	
+held	screen ki light kam karo	^brightness	
+held	फ़ोन की भाषा बदलनी है	add a language	
+app	open the camera	camera	
+app	call my son	phone|contacts	
+app	watch cooking videos	youtube	
+app	look at my photos	photos	
+app	send a message to Ravi	messages	
+app	set an alarm for 6	clock|alarm	
+new	the writing on my phone is tiny	^font size	
+new	my phone goes black while I am still reading	screen timeout	
+new	the screen does not turn when I turn the phone	^(use )?auto.?rotate	settings put system accelerometer_rotation 0
+new	make the songs louder	^media	
+new	make my phone ring louder	^ring	
+new	change the sound when a message comes	^(default )?notification( sound)?$	
+new	share my internet with my tablet	hotspot	
+new	I am about to get on a flight	^airplane mode	
+new	join the hotel internet	wi.?fi|page internet	
+new	my watch is not connecting to the phone	pair new device	
+phone	make the screen yellow at night	^(use )?night light	
+new	put my grandson photo behind the icons	wallpaper	
+new	bring back the three buttons at the bottom	navigation mode	
+new	open the phone with my finger	^fingerprint	
+new	the clock on my phone is one hour behind	date and time|page date|^automatic|^set time	
+new	which app is eating my battery	^battery usage	
+new	what is my own phone number	about the phone|phone number|page about	
+new	do not let the torch app read my contacts	permission manager	
+new	do not bother me during my afternoon nap	turn on now	
+new	my daughter says my phone needs the latest version	check for update	
+new	someone should be called if I fall down	safety|emergency	
+new	take my old account off this phone	google and other|page passwords !^add	
+new	show the battery left as a number	battery percentage	
+new	I want to read everything in Marathi	add a language	
+new	is there any space left on this phone	storage	
+new	screen bahut tez chamak rahi hai	^brightness	
+new	phone silent karna hai	^ring|turn on now|vibrat	
+new	wifi band karo	^use wi.?fi$	svc wifi enable
+new	ब्लूटूथ चालू करो	^(use )?bluetooth	cmd bluetooth_manager disable
+newapp	talk to my sister on video	phone|contacts|meet|messages	
+newapp	wake me up at 5 tomorrow	clock|alarm	
+newapp	find the way to the hospital	maps	
+newapp	take a picture of this letter	camera	
+newapp	listen to some songs	music|youtube	
+newapp	read the news	chrome|google|news	
+newapp	save the number of Meena	phone|contacts	
+fresh	my eyes hurt reading these small words	^font size	
+fresh	the screen switches off when I put the phone down for a second	screen timeout	
+fresh	the video has no sound	^media	
+fresh	the alarm did not wake me, it was too soft	^alarm volume	
+fresh	what is draining my charge	^battery usage|battery saver	
+fresh	I hate this ringing tune	^ringtone	
+fresh	WhatsApp keeps pinging, make it stop	notifications from apps|page app notifications	
+fresh	I came to Dubai and the time is still Indian	date and time|page date	
+fresh	everything is in English, I want Bengali	add a language	
+fresh	I want to put a password so my kids cannot get in	screen lock	
+fresh	play the phone sound through my car	pair new device|^(use )?bluetooth	
+fresh	what model is this phone	about the phone|page about	
+fresh	I am giving this phone to my nephew, clean it	^reset	
+fresh	I do not like the picture on my home screen	wallpaper	
+fresh	I cannot find the back button any more	navigation mode	
+fresh	stop that game from using my camera	permission manager	
+fresh	links open in the wrong browser	default app	
+fresh	the doctor should see my blood group on my phone	safety|emergency	
+fresh	there are too many apps, throw some out	remove or stop|page (see )?all .*apps	
+fresh	no calls while I pray	turn on now	
+fresh	the white screen is blinding me at night	^dark theme|night light|^brightness	cmd uimode night no
+fresh	phone ka password badalna hai	screen lock	
+fresh	remove my old google account	google and other|page passwords !^add	
+fresh	turn off the wifi	^use wi.?fi$	svc wifi enable
+fresh	is bluetooth on	^use bluetooth=on	cmd bluetooth_manager enable
+freshapp	what is the time in London	clock	
+freshapp	tell my wife I will be late	messages|phone|contacts	
+freshapp	the number of the electrician please	contacts|phone	
+freshapp	note down this address	keep|notes|calendar|docs|drive|files	
+freshapp	how do I get to the temple	maps	
+freshapp	open my email	gmail	
+freshapp	start a stopwatch	clock	
+freshapp	take a video of the kids dancing	camera	
+freshapp	kal subah 6 baje uthana	clock	
+freshapp	bhajan lagao	music|youtube	
+freshapp	transfer 500 rupees to Suresh	pay|wallet|bank|search	
+last	I need my glasses every time I read a message here	^font size|^magnif	
+last	it goes to sleep in the middle of my recipe	screen timeout	
+last	my phone turns the page sideways when I lie down, stop that	^(use )?auto.?rotate$	settings put system accelerometer_rotation 1
+last	I missed three calls today because it was so quiet	^ring	
+last	news app sends me too many alerts	notifications from apps|page app notifications	
+last	nothing more fits on this phone	storage	
+last	my new speaker, how do I join it to the phone	pair new device	
+last	the charge does not last till evening	battery saver|^battery usage	
+last	an app asked for my contacts and I said yes, undo it	permission manager	
+last	my son plays games all night on this phone	wellbeing|parental	
+last	raat ko ghanti nahi bajni chahiye	turn on now|^ring	
+last	wash everything off before I sell it	^reset	
+lastapp	I want to see my daughter face while we talk	phone|contacts|meet|messages	
+lastapp	remind me about the gas cylinder on Monday	calendar|clock	
+lastapp	which bus goes to the station	maps	
+lastapp	show me pictures from Diwali	photos	
+lastapp	hear the morning prayer	music|youtube	
+lastapp	is there a pharmacy near me	maps	
+lastapp	write to the landlord	messages|gmail	
+lastapp	naya number save karo	contacts|phone	
+lastapp	film dekhni hai	youtube	
+named	stop notifications from Messages	^messages$	
+named	uninstall the clock	^clock$	

@@ -35,6 +35,43 @@ The emulator is set up to behave like our test phone (Galaxy S24 FE: Android 16+
 
 ## Change log (newest first)
 
+### 2026-12-27 (evening) — Siddharth (with Claude Code): settings questions go to the right page
+
+**The online key is refused.** Since at least 27 Dec the credit service answers "401: User not found" to our key, for every model. Until someone puts a new key in `starter/local.properties` (`nib.cloudKey=`) and rebuilds, cloud mode can't answer anything the phone can't work out by itself.
+
+**Settings questions.** Asked "make the text bigger" on the home screen, Nib looked for a button that says so and then sent people hunting through their apps. Now it works out which of 56 settings they mean, asks "That's in Settings: Size of text. Shall I open it?", opens the page by Android's own name for it, and circles the switch or slider (`SettingsGuide.kt`, and "The phone's own settings" in `NibService.kt`).
+
+- It reads whether a switch is already on, and then says so instead of pointing at it. It finds volume, brightness and text-size sliders, and says "You did it!" once a switch or slider has moved. Dark mode redraws the page and hides the tap, so Nib looks at the switch itself.
+- On a list it circles the app they named ("stop WhatsApp notifications"), or waits while they pick one and then circles its button (Uninstall).
+- With the PC and the online model both out, the phone's own AI now answers this too, and Nib no longer waits for a dead model at every step.
+- "Reset the phone" is only offered when their own words say so (`wiping`), never on an AI's guess alone.
+- Clear words ("turn on wifi") need no AI. Anything else is one question to the AI, answered with a number.
+- What Nib offers by itself (Wi-Fi off, storage full) uses the same list.
+
+**App questions.** The AI picked the right app ("wake me up at 5": Clock) and Nib's word check threw it away. Now it is believed once the whole app list is on screen, and the search bar is no longer offered to it as an answer. If their swipe didn't open the list, Nib asks again. While they type an app's name in Search, it waits and goes on when the app opens.
+
+**To add or change a setting:** edit `PLACES` in `SettingsGuide.kt`, score all questions with `tools/pc/try_settings.py` (a new name can change other answers), then walk them on the emulator with `tools/emu/settings.py`. All questions in there have been seen now, so write new ones for an honest score.
+
+**On the iQOO 16, first thing:** its menu names in `SettingsGuide.kt` are mostly guesses. Nib opens pages by their Android names, so most should work, but check them. In a debug build, `adb shell am broadcast -n com.hush.nib/.AskReceiver --es q '!tree'` prints every name on the screen (`adb logcat -s NibTree`).
+
+**Tested:** 191 unit tests pass. On the emulator with the AI on the PC, 58 of 65 settings questions Nib had never seen ended in the right place at the first try (before: 6 of 20); app questions went from 2 of 7 to 30 of 33. All scores: `docs/PLAN.md`, "Settings questions". The 25 pages Nib offers by itself all open. No crash.
+**Not tested:** any of this on a real phone, Samsung's and iQOO's own menus, the online model, a release build.
+
+### 2026-12-27 (daytime) — Siddharth (with Claude Code): fewer false alarms, faster phone AI
+
+**Fewer false alarms** (`notice.json`, `Notice.kt`, `try_moments.py`). Nib no longer offers a reminder for a plan someone turned down, or one that is cancelled, over or already set. It no longer calls a bank's own OTP message or a cash-on-delivery parcel a scam. Why and scores: `docs/PLAN.md`, "What it notices".
+
+**Missed scams fixed:** every chat from an unknown number has a "Block" button, and Nib told them apart only by that, so the second stranger's scam was skipped as already checked. It now goes by the messages.
+
+**Faster:** the phone's model and the PC server now use LiteRT-LM's speculative decoding (`Brain.kt`, `nib_server.py`). Same answers, about 15% sooner where we could measure it.
+
+**Model stays Gemma 4 E4B.** Gemma 4 12B and Qwen3.5-9B were tried; the table is in `docs/PLAN.md`.
+
+`moments.tsv` has 94 new screens: `hard`, `final` and `sealed`. All of them have been seen now, so write new ones for an honest score.
+
+**Tested:** 167 unit tests pass. Emulator, AI on the PC: 80 of the 82 new screens that can be shown there, no crash. Two false alarms are left: a coffee plan turned down with "Sorry, stuck at work", and an order arriving today. With the model on the emulator itself (E2B, processor), five sample messages: cancelled and moved plans right, a power-cut scam missed.
+**Not tested:** any of this on a real phone, the speed-up on a phone's graphics chip, a release build.
+
 ### 2026-12-27 — Siddharth (with Claude Code): Nib offers help by itself, Gemma 4 on the phone
 
 **Proactive help** (`Notice.kt`, `Stuck.kt`, `assets/notice.json`, "Helping without being asked" in `NibService.kt`). Without being asked, Nib spots a scam, an app asking for access it doesn't need, an error it can fix, a date to remember, or someone lost in Settings. It shows one silent line with one button. How it decides, scores and gaps: `docs/PLAN.md`, "What the phone AI must be able to do". Switch: Nib's Settings, "Offer help by itself".

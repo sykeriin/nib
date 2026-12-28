@@ -10,6 +10,12 @@
     <string name="say_scroll_down">It\'s probably further down. Scroll down and I\'ll look again.</string>
     <string name="say_go_back">It\'s probably on another page. Go back or open the right section, and I\'ll look again.</string>
     <string name="say_cant_see">I can\'t see it on this screen</string>
+    <string name="say_in_settings">That\'s in Settings: %1$s. Shall I open it?</string>
+    <string name="say_open_it">Open it</string>
+    <string name="say_slide">Slide %1$s right for more, left for less</string>
+    <string name="say_already_on">It\'s already on. Tap it only if you want it off.</string>
+    <string name="say_already_off">It\'s already off. Tap it only if you want it on.</string>
+    <string name="say_right_page">This is the right page. What you need is here.</string>
     <string name="say_swipe_down">Swipe down from the top right of the screen</string>
     <string name="say_swipe_up">Swipe up to see all your apps</string>
     <string name="say_search_apps">Tap Search and type the app\'s name</string>

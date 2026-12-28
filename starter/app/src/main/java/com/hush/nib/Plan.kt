@@ -4,8 +4,8 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** One thing on the screen or page that Nib is allowed to draw on. [detail] is the other text inside it, used only for matching on the phone. */
-// toggle: the item is, or holds, an on/off switch.
-data class Target(val id: Int, val label: String, val left: Int, val top: Int, val right: Int, val bottom: Int, val detail: String = "", val toggle: Boolean = false)
+// toggle: the item is, or holds, an on/off switch; on: how it is now. slider: dragged, not tapped (volume, brightness).
+data class Target(val id: Int, val label: String, val left: Int, val top: Int, val right: Int, val bottom: Int, val detail: String = "", val toggle: Boolean = false, val on: Boolean = false, val slider: Boolean = false)
 
 enum class Ink { CIRCLE, ARROW, STRIKE, TICK }
 data class Stroke(val ink: Ink, val target: Int, val from: Int? = null)
@@ -63,10 +63,11 @@ private val weakWords = setOf("turn", "set", "change", "make", "show", "open", "
  * A small model will name some button however little it fits. On the first step Nib only trusts a pick whose
  * name relates to the request (a word they said, or a similar word like "display" for "wallpaper"), or that is a
  * generic section such as Settings, Apps or Tools. Anything else counts as "nothing here fits".
+ * [onItsPage]: past the sections already, so only the thing itself will do.
  */
-fun plausible(question: String, t: Target): Boolean {
+fun plausible(question: String, t: Target, onItsPage: Boolean = false): Boolean {
     val wanted = wantedWords(question.replace(hyphens, "")).filterNot { it in weakWords }.map(::singular).toSet()
-    if (wordsOf(t.label).any { it in containers }) return true
+    if (!onItsPage && wordsOf(t.label).any { it in containers }) return true
     val name = wordsOf(t.label).map(::singular)
     if (name.any { it in wanted }) return true
     // Plain Android keeps the wallpaper under Display. Not a synonym: that would tie with "Personalisation" in the screen check.
@@ -74,6 +75,9 @@ fun plausible(question: String, t: Target): Boolean {
     val detail = wordsOf(t.detail).map(::singular)
     return wanted.any { w -> detail.any { it == w || (w.length >= 4 && it.contains(w)) } }
 }
+
+/** The home screen's search bar tempts a model for anything it isn't sure of. Nib points there itself when no app fits. */
+fun isSearchBar(t: Target): Boolean = "search" in wordsOf(t.label) || t.label == "Google app"
 
 /** Turns the model's reply into a plan. Returns null if anything is off, so a bad reply draws nothing. */
 fun parsePlan(reply: String, targets: List<Target>): Plan? {
@@ -133,6 +137,9 @@ fun wantsQuickPanel(question: String): Boolean = questionWords(question).any { i
 /** Most of what's on screen is new (another home page, the app list): what Nib pointed at may be gone. */
 fun pageChanged(before: Set<String>, now: Set<String>): Boolean =
     now.isNotEmpty() && (before intersect now).size * 2 < maxOf(before.size, now.size)
+
+/** The swipe did nothing: the same page, give or take the clock and the weather. */
+fun samePage(before: Set<String>, now: Set<String>): Boolean = (before - now).size + (now - before).size <= 2
 
 fun quickPick(question: String, targets: List<Target>, done: List<String> = emptyList()): Target? {
     val q = question.replace(hyphens, "")

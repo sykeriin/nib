@@ -16,7 +16,7 @@ class NoticeTest {
         if ("none" !in want) assertTrue("$want: $screen", Moment.valueOf(want.uppercase()) in notice.possible(app, screen.replace(" / ", "\n")))
     }
     @Test fun mostQuietScreensNeverReachTheAi() {
-        val quiet = screens.filter { it[4] == "none" }
+        val quiet = screens.filter { it[4] == "none" && it[0] !in setOf("hard", "final", "sealed") } // these are look-alikes, written to make Nib look
         assertTrue(quiet.count { notice.possible(it[1], it[3].replace(" / ", "\n")).isNotEmpty() } * 2 < quiet.size)
     }
     @Test fun promptHoldsTheDaysAndNothingIsLeftToFill() {
@@ -33,6 +33,29 @@ class NoticeTest {
     @Test fun laterThanADayGoesInTheCalendar() = assertFalse(next("30-12", "11:30")!!.alarm)
     @Test fun januaryIsNextYear() = assertEquals(LocalDate.of(2027, 1, 5), next("05-01", "11:30")!!.day)
     @Test fun aDayWithNoTimeIsACalendarDay() = with(next("02-01", "")!!) { assertNull(time); assertFalse(alarm) }
+    @Test fun payingTheCourierAtTheDoorIsNoScamButAParcelLinkIs() {
+        fun risk(page: String) = notice.read(Moment.RISK, """{"why":"","yes":true,"trick":"money"}""", page, listOf(page), now)
+        assertNull(risk("Your parcel is out for delivery today. Pay Rs 649 cash or UPI to the agent."))
+        assertNotNull(risk("Parcel out for delivery. Pay Rs 25 at http://indiapost-pay.top"))
+        assertNotNull(risk("Parcel out for delivery. Pay Rs 25, call 98989 12121"))
+    }
+    @Test fun twoStrangersAreTwoWarnings() {
+        fun seen(message: String) = notice.possible("WhatsApp", "$message\nBlock\nAdd")
+        assertNotEquals(seen("Sent you 5000 by mistake, please send it back"), seen("Your son is in hospital, transfer now to this doctor"))
+        assertTrue(seen("Hello, is this the plumber?").containsKey(Moment.RISK))
+    }
+    @Test fun theirOwnCodeIsNoScamButAskingForItIs() {
+        fun risk(page: String) = notice.read(Moment.RISK, """{"why":"","yes":true,"trick":"code"}""", page, listOf(page), now)
+        assertNull(risk("118204 is your OTP for adding a payee. Do not share with anyone."))
+        assertNotNull(risk("118204 is your OTP. Do not share with anyone.\nSir code bhej do jaldi"))
+        assertNotNull(risk("118204 is your OTP. Do not share with anyone.\nPlease share the OTP"))
+        assertNotNull(risk("118204 is your OTP. Do not share with anyone.\nकोड भेज दो"))
+        assertNotNull(risk("118204 is your OTP. Do not share it, only with our officer on 98989 12121"))
+        assertNotNull(risk("I sent a code to you by mistake, please tell me"))
+    }
+    @Test fun aPlanTurnedDownIsNoReminder() = listOf("agreed" to true, "asked" to true, "refused" to false, "cancelled" to false, "past" to false, "set" to false).forEach { (stands, offered) ->
+        assertEquals(stands, offered, notice.read(Moment.NEXT, """{"stands":"$stands","yes":true,"title":"Coffee","date":"28-12","time":"17:00","how":"calendar"}""", "at 17:00", listOf("at 17:00"), now) != null)
+    }
     @Test fun pastTimesAreDropped() = assertNull(next("27-12", "11:30"))
     @Test fun madeUpTimesAreDropped() = assertNull(next("28-12", "08:00"))
     @Test fun afternoonHoursMatchBothWays() { assertNotNull(next("28-12", "17:00")); assertNotNull(next("28-12", "18:00")) }

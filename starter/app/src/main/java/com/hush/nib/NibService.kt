@@ -103,7 +103,8 @@ class NibService : AccessibilityService() {
     private var skill = Skill.OTHER
     private var waitingFor: Target? = null
     private var inShade = false // the last look was the top panel (System UI): taps there are steps, not stray touches
-    private var swipedUp = false // already said "swipe up" this run: in the app list, don't say it again
+    private var swipedFrom: Set<String>? = null // the home page Nib said "swipe up" on, this run
+    private fun allAppsInView() = swipedFrom?.let { !samePage(it, lastLabels) } == true
     private var waitingForSwipe = false // told them to swipe on the home screen: look again once they have
     private var lastLabels: Set<String> = emptySet() // what the last look saw, to notice a new home page or the app list
     private var currentPlan: Plan? = null
@@ -208,12 +209,14 @@ class NibService : AccessibilityService() {
     fun onQuestion(text: String) {
         val wantsDoing = wantsNibToDoIt(text)
         val asked = plainEnglish(if (wantsDoing) withoutDoIt(text) else text)
+        // "Shall I open the right page?" "Yes."
+        if (question != null && offering && (saysYes(text) || (wantsDoing && asked.isBlank()))) return openPlace()
         // "Do it" while Nib is pointing at something: tap that.
         if (wantsDoing && asked.isBlank()) return doIt()
         when {
             smallTalk(asked) != null -> chat(smallTalk(asked)!!)
             isPriceQuestion(asked) -> checkPrice(asked)
-            else -> { start(asked); doing = wantsDoing }
+            else -> { start(asked, if (wantsDoing) withoutDoIt(text) else text); doing = wantsDoing }
         }
     }
 
@@ -243,7 +246,7 @@ class NibService : AccessibilityService() {
             return say(text(R.string.say_couldnt_tap), goal, Mood.WAITING)
         }
         // Only tap what clearly belongs to the request: past the goal, a model will happily keep picking things.
-        if (!plausible(question.orEmpty(), live[i])) {
+        if (place == null && !plausible(question.orEmpty(), live[i])) {
             doing = false
             return say(text(R.string.say_not_sure_tap), goal, Mood.WAITING)
         }
@@ -259,8 +262,6 @@ class NibService : AccessibilityService() {
             return say(text(R.string.say_your_tap), goal, Mood.WAITING)
         }
         // A switch row can refuse the click while the switch inside it takes it.
-        fun switchIn(n: AccessibilityNodeInfo): AccessibilityNodeInfo? =
-            if (n.isCheckable) n else (0 until n.childCount).firstNotNullOfOrNull { c -> n.getChild(c)?.let(::switchIn) }
         if (!nodes[i].performAction(AccessibilityNodeInfo.ACTION_CLICK) &&
             switchIn(nodes[i])?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) {
             doing = false
@@ -276,8 +277,7 @@ class NibService : AccessibilityService() {
         if (debuggable) Log.d(TAG, "Asking if done")
         voice.say(text(R.string.say_did_that_work))
         bubble.show(text(R.string.say_did_that_work), null, Mood.WAITING, text(R.string.say_yes_done), { finishRun() }, ::stopAll)
-        val asked = stepToken
-        handler.postDelayed({ if (stepToken == asked && waitingFor == null && question != null) endRun() }, 30_000)
+        endIfIgnored()
     }
 
     /** Nib's own lines in Hindi when Hindi is switched on. */
@@ -322,17 +322,121 @@ class NibService : AccessibilityService() {
 
     private fun movedWhileWaiting() { handler.removeCallbacks(afterMove); handler.postDelayed(afterMove, 900) }
 
-    fun start(text: String) {
+    fun start(text: String, said: String = text) { begin(text, said); nextStep() }
+
+    private fun begin(text: String, said: String = text) {
         stopAll()
         doing = false
         question = text
+        asSaid = said; answering = null; place = null; placeAsked = false; offering = false; openedPage = null; openedFrom = null; saidRightPage = false; lastTapped = null
         skill = skillFor(text)
         stepsLeft = 6
         tappedLabels.clear()
-        swipedUp = false
+        swipedFrom = null
         runHasSecret = false
         waitingMove = false; moveHints = 0
-        nextStep()
+    }
+
+    // ---- The phone's own settings: known places, so nobody is sent hunting through the apps. ----
+    private var asSaid = ""
+    private var place: Place? = null
+    private var placeAsked = false
+    private var offering = false // "Shall I open the right page?" is on screen
+    private var openedPage: Page? = null
+    private var pagesLeft: List<Page> = emptyList()
+    private var openedFrom: String? = null // the app they are leaving (not Settings), until Nib has looked at what opens
+    private var saidRightPage = false
+    private var lastTapped: Target? = null
+
+    private fun settingsPackage(): String? = runCatching {
+        packageManager.resolveActivity(Intent(android.provider.Settings.ACTION_SETTINGS), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+    }.getOrNull()
+
+    private var answering: Brain? = null // who answered last in this run
+
+    /** The model Nib uses, then the online one if the home PC is out of reach, then the one on this phone. Later steps start with whoever answered: no waiting for a dead one twice. */
+    private suspend fun askInTurn(first: Brain, prompt: (forCloud: Boolean) -> String): String? {
+        val turns = listOfNotNull(first, cloud.takeIf { first === pc && settings.useCloud }, local.takeIf { first === pc || first === cloud })
+        val reply = turns.drop(maxOf(0, turns.indexOf(answering))).firstNotNullOfOrNull { b ->
+            if (b === local && b !== first && !(modelInstalled() && phoneModelFits())) null
+            else runCatching { b.ask(prompt(b === cloud)) }
+                // Only the kind of failure is logged: the message could hold the key or page text.
+                .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}" + if (debuggable) " ${it.message} secret=$runHasSecret" else "") }.getOrNull()
+                .also { if (debuggable && b === cloud && cloud.trail.isNotEmpty()) Log.d(TAG, "Cloud tries: ${cloud.trail}") }
+                ?.also { answering = b }
+        }
+        // In cloud mode the phone's model is only a fallback: don't keep its 2 GB, or Android kills Nib for memory.
+        // A big phone keeps it, ready for what Nib notices by itself.
+        if (settings.useCloud && phoneModel(this) == PhoneModel.SMALL) local.unload()
+        return reply
+    }
+
+    /** Which setting they mean, or null when it isn't about the phone's settings. */
+    private suspend fun findPlace(ask: String, pkg: String?): Place? {
+        if (doneInAnApp.containsMatchIn(ask)) return null
+        val home = pkg == homePackage()
+        val inSettings = pkg == settingsPackage()
+        // Inside an app "change the wallpaper" may mean the chat's, so there the AI decides: it is told where they are.
+        if (home || inSettings || alwaysThePhone.containsMatchIn(ask)) clearPlace(ask)?.let { return it }
+        val prompt = placePrompt(asSaid, if (home) "the home screen" else if (inSettings) "the phone's Settings" else "the app " + appName(pkg.orEmpty()))
+        val ai = if (runHasSecret) local.takeIf { modelInstalled() && phoneModelFits() } else brain.takeIf { it !== basic }
+        val reply = ai?.let { askInTurn(it) { prompt } }
+        return if (reply != null) parsePlace(reply, "$asSaid $ask") else PLACES.filter { it.saidClearly(ask) }.singleOrNull()
+    }
+
+    /** One tap opens the right page, instead of a search through the apps or the menus. */
+    private fun offerToOpen(p: Place) {
+        ink.clear()
+        if (doing) return openPlace()
+        offering = true
+        if (debuggable) Log.d(TAG, "Offered to open: ${p.name}") // for tools/emu/settings.py
+        voice.say(text(R.string.say_in_settings, p.short))
+        bubble.show(text(R.string.say_in_settings, p.short), null, Mood.WAITING, text(R.string.say_open_it), ::openPlace, ::stopAll)
+        endIfIgnored()
+    }
+
+    /** Opens the setting's page: the next one on its list, if the last one didn't work here. */
+    private fun openPlace() {
+        val p = place ?: return
+        if (openedPage == null) pagesLeft = p.pages
+        offering = false
+        bubble.hide()
+        openedFrom = when (val now = rootInActiveWindow?.packageName?.toString()) { settingsPackage() -> null; packageName -> homePackage(); else -> now }
+        while (pagesLeft.isNotEmpty()) {
+            val page = pagesLeft.first().also { openedPage = it }
+            pagesLeft = pagesLeft.drop(1)
+            if (runCatching { startActivity(Intent(page.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) break
+        }
+        if (debuggable) Log.d(TAG, "Opened: ${p.name} (${openedPage?.action})")
+        lookAgainWhenItChanges()
+        val asked = stepToken
+        handler.postDelayed({ if (stepToken == asked && waitingForSwipe) afterSwipe.run() }, 2_500) // that page was already open
+    }
+
+    /** They are where they wanted to be. In a list (apps, notifications) they pick one first: Nib looks again for the button when it opens. */
+    private fun rightPage(p: Place) {
+        ink.clear()
+        if (saidRightPage) return endRun() // they went on by themselves
+        saidRightPage = true
+        say(text(if (p.fix == "storage") R.string.tip_here_storage else R.string.say_right_page), null, Mood.DONE)
+        if (p.hasControl) lookAgainWhenItChanges() else endRun()
+    }
+
+    /** They scroll the list and pick one (an app). Newer Settings opens it in the same window and reports no tap, so watch for the button itself. */
+    private val pickedOne = Runnable {
+        val ask = question ?: return@Runnable
+        if (saidRightPage && waitingForSwipe && place?.next(readScreen(), tappedLabels, openedPage, wantsOn(ask), ask) != null) afterSwipe.run()
+    }
+
+    private fun lookAgainWhenItChanges() {
+        waitingForSwipe = true
+        handler.removeCallbacks(swipeTimeout); handler.postDelayed(swipeTimeout, 30_000)
+    }
+
+    /** Nib asked something and got no answer. */
+    private fun endIfIgnored() {
+        val asked = stepToken
+        handler.postDelayed({ if (stepToken == asked && waitingFor == null && !waitingForSwipe && question != null) endRun() }, 30_000)
     }
 
     // ---- Look, draw, wait for the tap, look again. ----
@@ -362,9 +466,42 @@ class NibService : AccessibilityService() {
             runHasSecret = runHasSecret || root == null ||
                 mentionsSecret((roots.flatMap { r -> readText(r).map { it.text } } + roots.flatMap { hints(it) } + all.map { it.label } + ask).joinToString("\n"))
             // After the secret check, so a later cloud step still knows this run saw one.
+            val pkg = root?.packageName?.toString()
+            // "Open the camera" with Camera on screen isn't about a setting: no need to ask.
+            if (!placeAsked && !inShade && root != null && !(ask.startsWith("open ", true) && quickPick(ask, targets) != null)) {
+                placeAsked = true
+                val found = findPlace(ask, pkg)
+                if (question == null || step != stepToken) return@launch // a newer question took over
+                place = found
+                if (found != null) stepsLeft += 6 // the way is known: long isn't lost
+                if (debuggable) Log.d(TAG, "Setting: ${found?.name}")
+            }
+            val goal = place.takeIf { !inShade }
+            if (goal != null) {
+                thinkingJob?.cancel()
+                val cameFrom = openedFrom; openedFrom = null
+                // The page closed itself (Backup does, with no account): try the next one.
+                if (cameFrom != null && pkg == cameFrom && pagesLeft.isNotEmpty()) return@launch openPlace()
+                // They flipped the switch and are still looking at it: that was it.
+                val last = lastTapped; lastTapped = null
+                if (last != null && turnedOver(last.label, targets)) return@launch finishRun()
+                if (last?.toggle == true) targets.firstOrNull { it.toggle && it.label == last.label }?.let { return@launch if (it.on != last.on) finishRun() else askDone() }
+                val page = openedPage
+                val next = if (page != null || pkg == settingsPackage() || tappedLabels.isNotEmpty()) goal.next(targets, tappedLabels, page, wantsOn(ask), ask) else null
+                when {
+                    next != null -> {
+                        if (next.already != null) doing = false // tapping it would undo it
+                        return@launch present(Plan(cleanSay("", next.target.label), listOf(Stroke(Ink.CIRCLE, next.target.id))), targets,
+                            next.already?.let { text(if (it) R.string.say_already_on else R.string.say_already_off) })
+                    }
+                    goal.arrived(tappedLabels, page) -> return@launch rightPage(goal)
+                    page == null -> return@launch offerToOpen(goal)
+                    moveHints < 3 && roots.any(::canScrollForward) -> { ink.clear(); return@launch hintMove("scroll") }
+                }
+            }
             // One clear match on screen: circle it now, no model needed.
             // Not in the top panel: notification text ("Laptop display washed out") matched "dark mode" by accident.
-            (if (inShade) null else quickPick(ask, targets, tappedLabels))?.let { t ->
+            (if (inShade || goal != null) null else quickPick(ask, targets, tappedLabels))?.let { t ->
                 thinkingJob?.cancel()
                 if (debuggable) Log.d(TAG, "Quick pick: ${t.label}")
                 return@launch present(Plan(cleanSay("", t.label), listOf(Stroke(Ink.CIRCLE, t.id))), targets)
@@ -374,31 +511,25 @@ class NibService : AccessibilityService() {
                 return@launch cantSee(ask, root, basicModel = false)
             }
             val model = if (runHasSecret) (if (modelInstalled() && phoneModelFits()) local else basic) else brain
-            // Only the kind of failure is logged: the message could hold the key or page text.
             val numberOnly = model !== basic // a number (or scroll / back / say ...) is more reliable than JSON from any model
             // Already tapped this run: not offered again (the prompt alone didn't stop the model going round in circles).
             // shortcut: a button that really must be tapped twice (a second "Next") is hidden too; allow repeats if a flow needs it.
-            val choices = targets.filterNot { it.label in tappedLabels }
-            val reply = runCatching { model.ask(askPrompt(ask, choices, tappedLabels, forCloud = model === cloud, numberOnly = numberOnly)) }
-                .onFailure { Log.e(TAG, "Model failed: ${it.javaClass.simpleName}" + if (debuggable) " ${it.message} secret=$runHasSecret" else "") }.getOrNull()
-                .also { if (debuggable && model === cloud && cloud.trail.isNotEmpty()) Log.d(TAG, "Cloud tries: ${cloud.trail}") }
-                // The home PC is off or out of reach: carry on as if there were none.
-                ?: (if (model === pc && settings.useCloud) runCatching { cloud.ask(askPrompt(ask, choices, tappedLabels, forCloud = true, numberOnly = true)) }.getOrNull() else null)
-                // Every cloud model failed: the model on this phone is the last fallback.
-                ?: if ((model === cloud || model === pc) && modelInstalled() && phoneModelFits()) runCatching { local.ask(askPrompt(ask, choices, tappedLabels, forCloud = false, numberOnly = true)) }
-                    .onFailure { Log.e(TAG, "Phone model failed too: ${it.javaClass.simpleName}") }.getOrNull() else null
-            // In cloud mode the phone's model is only a fallback: don't keep its 2 GB, or Android kills Nib for memory.
-            // A big phone keeps it, ready for what Nib notices by itself.
-            if (settings.useCloud && phoneModel(this@NibService) == PhoneModel.SMALL) local.unload()
+            val self = getString(R.string.app_name).takeIf { !ask.contains(it, ignoreCase = true) } // opening Nib is never the way there
+            val atHome = goal == null && pkg == homePackage()
+            val choices = targets.filterNot { it.label in tappedLabels || it.label == self || (atHome && isSearchBar(it) && "search" !in wantedWords(ask)) }
+            val wish = if (goal == null) ask else "$ask (the setting: ${goal.name})"
+            val reply = askInTurn(model) { forCloud -> askPrompt(wish, choices, tappedLabels, forCloud, numberOnly) }
             if (question == null || step != stepToken) return@launch // a newer question or step took over
             thinkingJob?.cancel()
             if (reply == null) { say(text(if (model === cloud) R.string.say_cloud_failed else R.string.say_no_model), null, Mood.NOT_SURE); return@launch endRun() }
             // Debug builds only: the raw reply, to tell a bad reply from a real "can't see it".
-            if (debuggable) Log.d(TAG, "Model reply: $reply" + if (model === cloud) " (${cloud.lastModel.ifEmpty { "phone model" }})" else if (model === pc) " (PC)" else "")
+            if (debuggable) Log.d(TAG, "Model reply: $reply" + if (answering === cloud) " (${cloud.lastModel})" else if (answering === pc) " (PC)" else "")
             var plan = if (numberOnly) parsePick(reply, choices) else parsePlan(reply, choices)
             // First step only: a pick that doesn't relate to the request at all counts as "nothing fits".
             val picked = plan?.strokes?.lastOrNull()?.let { s -> choices.firstOrNull { it.id == s.target } }
-            if (tappedLabels.isEmpty() && picked != null && model !== basic && !plausible(ask, picked)) {
+            // With every app in view a good model is right that "wake me up at 5" means Clock, though no word matches. On one page of them it may be guessing.
+            val believed = atHome && allAppsInView() && !(answering === local && phoneModel(this@NibService) == PhoneModel.SMALL)
+            if (tappedLabels.isEmpty() && picked != null && model !== basic && !believed && !plausible(wish, picked, onItsPage = goal != null)) {
                 if (debuggable) Log.d(TAG, "Rejected an unrelated pick: ${picked.label}")
                 plan = Plan("", emptyList())
             }
@@ -407,6 +538,8 @@ class NibService : AccessibilityService() {
                 plan != null && (plan.kind == "scroll" || plan.kind == "back") -> { ink.clear(); hintMove(plan.kind) }
                 plan == null || (plan.strokes.isEmpty() && !plan.done) || (plan.done && tappedLabels.isEmpty()) -> { // "finished" before any tap is a wrong answer // S5: say so, draw nothing.
                     ink.clear()
+                    // The setting isn't on its usual page here. Many are in the top panel too.
+                    if (goal != null) return@launch if (wantsQuickPanel(ask)) { say(text(R.string.say_swipe_down), null, Mood.WAITING); lookAgainWhenItChanges() } else cantSee(ask, null, basicModel = false)
                     // Home screen: "swipe up" / "swipe down from the top right", then look again (cantSee).
                     // Elsewhere: if the page goes on, say scroll; if this is some other page, say go back.
                     val onHome = root?.packageName?.toString() == homePackage() || inShade
@@ -423,19 +556,23 @@ class NibService : AccessibilityService() {
     private fun choices0(targets: List<Target>, tapped: List<String>) = targets.filterNot { it.label in tapped }
 
     /** Draws now, or gives the hint first, depending on how much Nib has already taught this person. */
-    private fun present(plan: Plan, targets: List<Target>) {
-        val goal = targets.first { it.id == plan.strokes.last().target }
+    private fun present(planned: Plan, targets: List<Target>, own: String? = null) {
+        val goal = targets.first { it.id == planned.strokes.last().target }
+        // Nib writes the words itself, so in Hindi they can simply be Hindi.
+        val name = goal.label.take(40)
+        val plan = planned.copy(say = own ?: if (goal.slider) text(R.string.say_slide, name) else if (settings.hindi) text(R.string.say_tap_this, name) else planned.say)
+        if (goal.slider) doing = false // Nib can't know how far they want it
         if (debuggable) Log.d(TAG, "Target: ${(goal.left + goal.right) / 2},${(goal.top + goal.bottom) / 2}") // for tools/emu/follow.ps1
+        if (debuggable) Log.d(TAG, "Circled: ${goal.label} | ${if (goal.slider) "slider" else if (goal.toggle) if (goal.on) "on" else "off" else ""} | ${plan.say}") // for tools/emu/settings.py
         waitingFor = goal
         currentPlan = plan
         // Fading help is for a task they've done before. "Other" lumps every new question together, so it always draws at once.
         val help = if (skill == Skill.OTHER) Help.DRAW else helpFor(memory.guidedGoes(skill.key))
-        // Nib writes the words itself, so in Hindi they can simply be Hindi.
-        val words = if (settings.hindi) text(R.string.say_tap_this, goal.label.take(40)) else plan.say
+        val theirs = doing || goal.slider || own != null // no "Do it for me" button
         val draw = {
             ink.show(plan, targets)
-            voice.say(words)
-            bubble.show(words, goal, Mood.WAITING, if (doing) null else text(R.string.say_do_it), if (doing) null else ::doIt, ::stopAll)
+            voice.say(plan.say)
+            bubble.show(plan.say, goal, Mood.WAITING, if (theirs) null else text(R.string.say_do_it), if (theirs) null else ::doIt, ::stopAll)
         }
         if (doing) { // show the circle for a moment, so they see what is about to be tapped
             draw()
@@ -472,31 +609,27 @@ class NibService : AccessibilityService() {
         if (debuggable) Log.d(TAG, "Can't see: home=$home screen=${root?.packageName}") // for tools/emu scripts
         if (inShade && wantsQuickPanel(ask)) { // the notifications half: the Quick panel opens from the right
             say(text(R.string.say_swipe_down), null, Mood.WAITING)
-            waitingForSwipe = true
-            handler.removeCallbacks(swipeTimeout); handler.postDelayed(swipeTimeout, 30_000)
+            lookAgainWhenItChanges()
             return
         }
-        if (home != null && root?.packageName?.toString() == home && swipedUp) {
+        if (home != null && root?.packageName?.toString() == home && allAppsInView()) {
             // Already sent to the app list and it isn't here: point at the list's search box. No search box means
             // they're inside a folder: say go back (the app list then shows its search box).
             val targets = rankTargets(readScreen(), ask)
             val search = targets.firstOrNull { "search" in it.label.lowercase() }
-            if (search != null) return present(Plan(text(R.string.say_search_apps), listOf(Stroke(Ink.CIRCLE, search.id))), targets)
+            if (search != null) return present(Plan("", listOf(Stroke(Ink.CIRCLE, search.id))), targets, text(R.string.say_search_apps))
             say(text(R.string.say_go_back), null, Mood.WAITING)
-            waitingForSwipe = true
-            handler.removeCallbacks(swipeTimeout); handler.postDelayed(swipeTimeout, 30_000)
+            lookAgainWhenItChanges()
             return
         }
         if (home != null && root?.packageName?.toString() == home) {
             val down = wantsQuickPanel(ask)
-            if (!down) swipedUp = true
+            if (!down) swipedFrom = lastLabels
             // "Swipe up" starts at the bottom, where the bubble would sit and swallow the swipe: put that one near the top.
             val dm = resources.displayMetrics
             val top = if (down) null else Target(-1, "", 0, 0, dm.widthPixels, dm.heightPixels / 10)
             say(text(if (down) R.string.say_swipe_down else R.string.say_swipe_up), top, Mood.WAITING)
-            waitingForSwipe = true
-            handler.removeCallbacks(swipeTimeout)
-            handler.postDelayed(swipeTimeout, 30_000)
+            lookAgainWhenItChanges()
             return
         }
         say(text(if (basicModel) R.string.say_basic_cant else R.string.say_cant_see), null, Mood.NOT_SURE)
@@ -526,6 +659,10 @@ class NibService : AccessibilityService() {
     // Each look after a swipe uses one of the run's steps, so a person who keeps swiping without finding it still reaches the "going in circles" stop.
     private val afterSwipe = Runnable {
         if (!waitingForSwipe || question == null) return@Runnable
+        if (place == null && openedFrom != null) {
+            if (rootInActiveWindow?.packageName?.toString() == openedFrom) return@Runnable // still typing
+            openedFrom = null
+        }
         waitingForSwipe = false
         handler.removeCallbacks(swipeTimeout)
         if (debuggable) Log.d(TAG, "Swiped: looking again")
@@ -580,11 +717,13 @@ class NibService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         watch(event)
         // After "swipe up / swipe down": a new page, the app list or the top panel (System UI) opening. Wait for it to settle.
-        if (waitingForSwipe && event.packageName != packageName &&
-            (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED)) {
+        // While a settings page opens, the app they are leaving doesn't count.
+        if (waitingForSwipe && event.packageName != packageName && (openedFrom == null || event.packageName?.toString() != openedFrom) &&
+            (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && !saidRightPage))) {
             handler.removeCallbacks(afterSwipe)
             handler.postDelayed(afterSwipe, 900)
         }
+        if (saidRightPage && waitingForSwipe && event.packageName != packageName) { handler.removeCallbacks(pickedOne); handler.postDelayed(pickedOne, 600) }
         if ((waitingFor != null || waitingForSwipe) && event.packageName != null && event.packageName != packageName &&
             (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) &&
             event.packageName.toString() == homePackage()) {
@@ -596,7 +735,11 @@ class NibService : AccessibilityService() {
                 trackWindow(event)
                 onScreenChanged(event)
             }
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> watchPage()
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                if (event.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION != 0) onSlide()
+                watchPage()
+            }
+            AccessibilityEvent.TYPE_VIEW_SELECTED -> onSlide()
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (waitingMove) movedWhileWaiting() else if (waitingFor != null) {
                 // Ink must never point at the wrong thing, so clear it and redraw when the scrolling stops.
                 ink.clear()
@@ -606,6 +749,13 @@ class NibService : AccessibilityService() {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> onTap(event)
         }
     }
+
+    /** Dragging a slider is no tap: its new value (older sliders: "state", newer: "selected") is the sign that they did it. */
+    private fun onSlide() {
+        if (waitingFor?.slider != true) return
+        handler.removeCallbacks(slid); handler.postDelayed(slid, 1_500)
+    }
+    private val slid = Runnable { if (waitingFor?.slider == true) finishRun() }
 
     private fun onTap(event: AccessibilityEvent) {
         val goal = waitingFor ?: return
@@ -640,15 +790,30 @@ class NibService : AccessibilityService() {
         val step = stepToken
         handler.postDelayed({
             if (waitingFor !== goal || step != stepToken) return@postDelayed // the tap itself was reported, or a new step began
-            if (readScreen().any { it.label == goal.label }) return@postDelayed // a sliding page moves it, so only the name is compared
+            val now = readScreen()
+            if (flipped(goal, now) || now.any { it.label == goal.label }) return@postDelayed // a sliding page moves it, so only the name is compared
             tappedLabels += goal.label
             ink.clear(); waitingFor = null
             stepDone(goal)
         }, 700)
     }
 
+    /** Dark mode redraws the whole page and swallows the tap: then the switch itself shows they did it. */
+    private fun flipped(goal: Target, now: List<Target>): Boolean {
+        if (!goal.toggle || now.none { it.toggle && it.label == goal.label && it.on != goal.on }) return false
+        tappedLabels += goal.label
+        ink.clear(); waitingFor = null
+        stepDone(goal)
+        return true
+    }
+
     private fun stepDone(goal: Target) {
+        lastTapped = goal
         val ask = question ?: return
+        if (allAppsInView() && place == null && "search" in goal.label.lowercase()) { // they are typing the app's name now: go on once it opens
+            openedFrom = rootInActiveWindow?.packageName?.toString()
+            return lookAgainWhenItChanges()
+        }
         if (!finishesTask(ask, goal, inShade)) return nextStep()
         if (!goal.toggle || inShade) return finishRun()
         // One UI's Wi-Fi row: the name opens its page, only the switch flips. Done only if the row is still here.
@@ -663,7 +828,9 @@ class NibService : AccessibilityService() {
         val goal = waitingFor ?: return@Runnable
         val ask = question ?: return@Runnable
         val targets = rankTargets(readScreen(), ask)
-        val same = targets.firstOrNull { it.label == goal.label }
+        if (flipped(goal, targets)) return@Runnable
+        // A row and the switch in it share a name: stay on the one that was circled.
+        val same = targets.filter { it.label == goal.label }.let { all -> all.firstOrNull { it.right - it.left == goal.right - goal.left } ?: all.firstOrNull() }
         val plan = currentPlan
         if (same != null && plan != null) {
             waitingFor = same
@@ -710,20 +877,34 @@ class NibService : AccessibilityService() {
             collect(node)
             return parts.joinToString(" ").take(200)
         }
-        fun hasSwitch(n: AccessibilityNodeInfo): Boolean =
-            n.isCheckable || (0 until n.childCount).any { i -> n.getChild(i)?.let(::hasSwitch) == true }
+        // A slider often has no name, or only its value ("Value, 1"): then it is called what its row says, not what the buttons in the row say.
+        fun sliderName(slider: AccessibilityNodeInfo): String? {
+            fun said(n: AccessibilityNodeInfo): String? =
+                listOfNotNull(n.contentDescription, n.text).map { it.toString() }.firstOrNull { it.isNotBlank() && !justAValue.containsMatchIn(it) }
+                    ?: (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.takeIf { !it.isClickable && !it.isEditable }?.let(::said) }
+            return generateSequence(slider) { it.parent }.take(5).firstNotNullOfOrNull(::said)
+        }
         fun walk(node: AccessibilityNodeInfo) {
-            if (!node.isVisibleToUser) return
-            if (node.isClickable && !node.isPassword) name(node)?.let { label ->
+            val seen = node.isVisibleToUser
+            if (!seen && node.className?.endsWith("SeekBar") != true) return // Android's newer sliders sit inside a part that calls itself hidden
+            // Sliders (volume, brightness) are dragged, not clicked.
+            val slider = seen && node.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
+            if (seen && (node.isClickable || slider) && !node.isPassword) (if (slider) sliderName(node) else name(node))?.let { label ->
                 val r = Rect().also(node::getBoundsInScreen)
+                val switch = switchIn(node)
                 nodes?.add(node) // same order as the targets
-                found += Target(found.size + 1, label.take(200), r.left, r.top, r.right, r.bottom, detail(node, label), hasSwitch(node))
+                found += Target(found.size + 1, label.take(200), r.left, r.top, r.right, r.bottom, detail(node, label), switch != null, switch?.isChecked == true, slider)
             }
             for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
         }
         roots.forEach(::walk)
         return found
     }
+
+    private val justAValue = Regex("(?i)^value\\b|^[\\d\\s.,%]+$")
+
+    private fun switchIn(n: AccessibilityNodeInfo): AccessibilityNodeInfo? =
+        if (n.isCheckable) n else (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.let(::switchIn) }
 
     /** Text and where it is. Password boxes are never read. Used for prices and the scam check. */
     private class Seen2(val text: String, val bounds: Rect)
@@ -1033,35 +1214,21 @@ class NibService : AccessibilityService() {
     }
 
     /** Opens the settings page that fixes it, then circles the switch if there is one thing to press. */
-    private fun goAndFix(page: String, pkg: String) {
-        fun on(name: String) = android.provider.Settings.Global.getInt(contentResolver, name, 0) != 0
-        val (action, goal) = when (page) {
-            "wifi" -> "android.settings.WIFI_SETTINGS" to (if (on("wifi_on")) null else "turn on wifi")
-            "mobile data" -> "android.settings.WIRELESS_SETTINGS" to "mobile data"
-            "airplane mode" -> "android.settings.AIRPLANE_MODE_SETTINGS" to (if (on("airplane_mode_on")) "turn off airplane mode" else null)
-            "bluetooth" -> "android.settings.BLUETOOTH_SETTINGS" to (if (on("bluetooth_on")) null else "turn on bluetooth")
-            "location" -> "android.settings.LOCATION_SOURCE_SETTINGS" to "turn on location"
-            "sound" -> "android.settings.SOUND_SETTINGS" to null
-            "display" -> "android.settings.DISPLAY_SETTINGS" to null
-            "text size" -> "android.settings.DISPLAY_SETTINGS" to "font size"
-            "battery" -> Intent.ACTION_POWER_USAGE_SUMMARY to null
-            "storage" -> "android.settings.INTERNAL_STORAGE_SETTINGS" to null
-            "apps" -> "android.settings.APPLICATION_SETTINGS" to null
-            "app permissions" -> "android.settings.APPLICATION_DETAILS_SETTINGS" to "permissions"
-            "notifications" -> "android.settings.ALL_APPS_NOTIFICATION_SETTINGS" to null
-            "date and time" -> "android.settings.DATE_SETTINGS" to "automatic date and time"
-            "language" -> "android.settings.LOCALE_SETTINGS" to null
-            "security" -> "android.settings.SECURITY_SETTINGS" to null
-            "brightness", "screen timeout", "dark mode" -> "android.settings.DISPLAY_SETTINGS" to page
-            "ringtone", "volume" -> "android.settings.SOUND_SETTINGS" to page
-            "screen lock" -> "android.settings.SECURITY_SETTINGS" to page
-            "wallpaper", "software update" -> android.provider.Settings.ACTION_SETTINGS to page
-            else -> "android.settings.WIRELESS_SETTINGS" to "hotspot"
+    fun goAndFix(page: String, pkg: String) {
+        PLACES.firstOrNull { it.fix == page }?.let { p ->
+            begin(if (page == "airplane mode") "turn off $page" else page)
+            place = p; placeAsked = true
+            return openPlace()
         }
-        val open = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (page == "app permissions") data = Uri.fromParts("package", pkg, null) }
-        runCatching { startActivity(open) }.recoverCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        if (goal != null) handler.postDelayed({ if (question == null) start(goal) }, 1_500) // let the page open
-        else { say(text(if (page == "storage") R.string.tip_here_storage else R.string.tip_here, pageName(page)), null, Mood.WAITING); endRun() }
+        val open = Intent(when (page) {
+            "sound" -> "android.settings.SOUND_SETTINGS"
+            "display" -> "android.settings.DISPLAY_SETTINGS"
+            "app permissions" -> "android.settings.APPLICATION_DETAILS_SETTINGS"
+            else -> "android.settings.SECURITY_SETTINGS"
+        }).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (page == "app permissions") data = Uri.fromParts("package", pkg, null) }
+        runCatching { startActivity(open) }.recoverCatching { startActivity(Intent(TOP).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        if (page == "app permissions") handler.postDelayed({ if (question == null) { begin("permissions"); placeAsked = true; nextStep() } }, 1_500) // let the page open
+        else { say(text(R.string.tip_here, pageName(page)), null, Mood.WAITING); endRun() }
     }
 
     // ---- In danger ----

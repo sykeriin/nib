@@ -1,0 +1,335 @@
+set	question	want	where
+dev	turn on dark mode	Dark mode	
+dev	how do I make the text bigger	Size of text	
+dev	my screen turns off too quickly	How long the screen	
+dev	change my ringtone	Ringtone	
+dev	connect to wifi	Wi-Fi	
+dev	my battery finishes too fast	Battery saver	
+dev	how much storage do I have left	Storage	
+dev	how do I uninstall an app	Remove or stop	
+dev	stop notifications from apps	Notifications from	
+dev	set a PIN on my phone	Screen lock:	
+dev	add my fingerprint	Fingerprint	
+dev	change the phone language to Hindi	Phone language	
+dev	the time on my phone is wrong	Date and time	
+dev	update my phone	Phone update	
+dev	turn on hotspot	Hotspot	
+dev	turn off my location	Location	
+dev	change my wallpaper	Wallpaper	
+dev	the light hurts my eyes at night	Night light|Dark mode|Screen bright	
+dev	make my phone read the screen to me	Have what's on|TalkBack	
+dev	what is my android version	About|Android version	
+dev	turn on battery percentage	Battery percentage	
+dev	use gestures instead of the buttons	Buttons or swipes	
+dev	stop an app from using my microphone	App permissions	
+dev	change my keyboard	Keyboard	
+dev	phone ki awaaz badhao	How loud	
+dev	mobile data chalu karo	Mobile data	
+dev	connect my new earphones	Connect by Bluetooth|Bluetooth	
+dev	my phone does not ring at night and I want it to	Do not disturb|How loud	
+dev	who made this phone and what model is it	About|Android version	
+dev	my laptop needs internet from my phone	Hotspot	
+dev	open the camera	none	
+dev	call my son	none	
+dev	watch cooking videos	none	
+dev	look at my photos	none	
+dev	send a message to Ravi	none	
+dev	set an alarm for 6	none	
+dev	order food	none	
+dev	what is the weather tomorrow	none	
+dev	book a cab	none	
+dev	turn on dark mode in WhatsApp	none	
+dev	change my WhatsApp profile photo	none	
+dev	how do I pay with Google Pay	none	
+dev	send my location to my daughter	none	
+dev	mute this WhatsApp group	none	
+dev	find my old messages from the bank	none	
+dev	take a screenshot	none	
+dev	record a voice note	none	
+dev	delete a photo	none	
+held	letters are too small to read	Size of text	
+held	keep the display on for longer	How long the screen	
+held	who can I call in an emergency from the lock screen	Emergency	
+held	how long did I use my phone today	Time spent	
+held	set chrome as my default browser	Default apps	
+held	my phone makes no sound when it rings	How loud|Do not|Ringtone	
+held	zoom in on everything on the screen	Magnifying|Size of text	
+held	add another google account	Google and	
+held	erase everything on this phone	Reset	
+held	save power	Battery saver	
+held	screen should turn sideways when I tilt it	Screen turning	
+held	how much internet have I used	How much internet	
+held	back up my photos and contacts	Backup	
+held	change how loud my alarm is	How loud	
+held	put a password on my phone	Screen lock:	
+held	remove a game I do not play	Remove or stop	
+held	make the screen less bright	Screen bright	
+held	screen ki light kam karo	Screen bright	
+held	फ़ोन की भाषा बदलनी है	Phone language	
+held	I lost my phone last week, how do I make sure I can find it	Find my	
+held	the phone buzzes every time I type	Vibration|Keyboard	
+held	likhawat badi karni hai	Size of text	
+held	net nahi chal raha	Mobile data|Wi-Fi|Airplane	
+held	phone bahut garam aur battery jaldi khatam	Battery saver	
+held	my son should not use the phone more than an hour	Time spent	
+held	raat ko koi call disturb na kare	Do not disturb	
+held	I want the same tune as before when mummy calls	Ringtone|none	
+held	which apps can see my contacts	App permissions	
+held	phone storage full bata raha hai	Storage	
+held	turn off the wifi	Wi-Fi	
+held	play old hindi songs	none	
+held	show me my electricity bill	none	
+held	video call my grandson	none	
+held	reply to this email	none	
+held	remind me to take medicine at 9	none	
+held	search for a recipe	none	
+held	increase the font in Kindle	none	
+held	block this number	none	
+held	find the photo from the wedding	none	
+held	open YouTube	none	
+inapp	change the wallpaper	none	the app WhatsApp
+inapp	mute this chat	none	the app WhatsApp
+inapp	make the call louder	How loud voices|none	the app Phone
+inapp	turn off the sound of this game	none|How loud music	the app Candy Crush
+inapp	save this photo	none	the app WhatsApp
+inapp	delete my old alarm	none	the app Clock
+inapp	add an alarm for 7	none	the app Clock
+inapp	change the alarm sound	none|How loud the alarm|Ringtone	the app Clock
+inapp	turn on dark mode	Dark mode	the app Clock
+inapp	connect to wifi	Wi-Fi	the app YouTube
+inapp	make the letters bigger	Size of text	the app Chrome
+inapp	open a new tab	none	the app Chrome
+inapp	go back to the last video	none	the app YouTube
+inapp	turn on subtitles	none	the app YouTube
+inapp	log out of my account	none	the app Instagram
+inapp	clear my search history	none	the app Chrome
+inapp	the screen is too bright	Screen bright|Night light|Dark mode	the app YouTube
+inapp	rotate the video	Screen turning|none	the app YouTube
+inapp	change my name	none	the app WhatsApp
+inapp	stop this app from sending notifications	Notifications from	the app Instagram
+inapp	pay the electricity bill	none	the app PhonePe
+inapp	sort my emails	none	the app Gmail
+inapp	find a cheaper phone cover	none	the app Amazon
+inapp	my phone is full	Storage	the app Photos
+inapp	send my live location	none	the app WhatsApp
+new	the writing on my phone is tiny	Size of text	
+new	my phone goes black while I am still reading	How long the screen	
+new	the screen does not turn when I turn the phone	Screen turning	
+new	I keep missing calls because I can't hear the phone	How loud the phone rings|Ringtone|Vibration|Do not disturb	
+new	stop Facebook from buzzing me all day	Notifications from|Vibration	
+new	my daughter says my phone needs the latest version	Phone update	
+new	lock my phone so nobody else can open it	Screen lock:|Fingerprint	
+new	open the phone with my face	Fingerprint	
+new	the phone speaks every time I touch something	TalkBack|Have what's	
+new	is there any space left on this phone	Storage	
+new	use the internet from my sim	Mobile data|SIM card	
+new	share my internet with my tablet	Hotspot	
+new	I am about to get on a flight	Airplane	
+new	join the hotel internet	Wi-Fi	
+new	my watch is not connecting to the phone	Connect by Bluetooth|Bluetooth	
+new	make it vibrate when someone calls	Vibration|How loud the phone rings	
+new	change the sound when a message comes	Notification sound	
+new	make the songs louder	How loud music	
+new	I can't hear the other person on calls	How loud voices	
+new	my alarm is too quiet	How loud the alarm	
+new	the clock on my phone is one hour behind	Date and time	
+new	I want the phone in Tamil	Phone language	
+new	I want to type in Hindi	Keyboard|Phone language	
+new	what is my own phone number	About the phone|SIM card	
+new	I am selling this phone, wipe it	Reset	
+new	I am getting a new phone, keep my things safe	Backup	
+new	use less of my data pack	Data saver|How much internet	
+new	which app is eating my battery	Which apps use|Battery saver	
+new	show the battery left as a number	Battery percentage	
+new	make the screen yellow at night	Night light	
+new	I want a black background everywhere	Dark mode|Wallpaper	
+new	put my grandson's photo behind the icons	Wallpaper	
+new	bring back the three buttons at the bottom	Buttons or swipes	
+new	always show the time even when the screen is off	Lock screen look	
+new	which apps know where I am	App permissions|Location	
+new	don't let the torch app read my contacts	App permissions	
+new	open links in Firefox every time	Default apps	
+new	take my old account off this phone	Google and other	
+new	my child is on the phone too much	Time spent	
+new	someone should be called if I fall down	Emergency	
+new	pay by touching the machine in the shop	NFC	
+new	if someone steals my phone, how do I see where it is	Find my	
+new	show words on screen for what people say in videos	Captions	
+new	get rid of apps I don't need	Remove or stop	
+new	don't bother me during my afternoon nap	Do not disturb	
+new	make everything on the screen bigger when I tap three times	Magnifying|Size of text	
+new	hindi mein type karna hai	Keyboard|Phone language	
+new	phone silent karna hai	How loud the phone rings|Do not disturb|Vibration	
+new	screen bahut jaldi band ho jaati hai	How long the screen	
+new	ghar ka wifi phone mein lagao	Wi-Fi	
+new	call par awaaz kam aati hai	How loud voices	
+new	phone mein jagah nahi bachi	Storage	
+new	अक्षर बहुत छोटे हैं	Size of text	
+new	ब्लूटूथ चालू करो	Bluetooth|Connect by Bluetooth	
+new	आवाज़ बढ़ाओ	How loud	
+new	मेरे फ़ोन की बैटरी जल्दी खत्म हो जाती है	Battery saver	
+new	show me how to make tea	none	
+new	talk to my sister in Canada on video	none	
+new	what time is my train	none	
+new	pay my phone bill	none	
+new	write down my shopping list	none	
+new	wake me up at 5 tomorrow	none	
+new	take a picture of this letter	none	
+new	listen to bhajans	none	
+new	read the news	none	
+new	find the way to the hospital	none	
+new	gaana bajao	none	
+new	beti ko phone lagao	none	
+new	photo bhejna hai	none	
+new	save Meena's number	none	
+new	scan this QR code	none	
+new	check my bank balance	none	
+new	what is 15 percent of 800	none	
+new	is it going to rain today	none	
+new	turn on the torch	none	
+new	मौसम कैसा है	none	
+new	make this video full screen	none|Screen turning	the app YouTube
+new	turn off the sound	none|How loud music	the app Instagram
+new	change my photo	none	the app WhatsApp
+new	the words are too small	Size of text|none	the app WhatsApp
+new	turn off location for this app	App permissions|Location	the app Maps
+new	clear this app's cache	Remove or stop	the app Instagram
+new	it says no internet	Wi-Fi|Mobile data|Airplane	the app YouTube
+new	add my bank account	none	the app PhonePe
+new	back up my chats	none	the app WhatsApp
+new	why can't I hear anything	How loud music|none	the app YouTube
+new	leave this group	none	the app WhatsApp
+new	turn on airplane mode	Airplane	the app Chrome
+new	reply to her	none	the app Messages
+new	set a timer for 10 minutes	none	the app Clock
+fresh	my eyes hurt reading these small words	Size of text	
+fresh	the screen switches off when I put the phone down for a second	How long the screen	
+fresh	the picture stays upright when I lie down with the phone	Screen turning	
+fresh	I want to hear it from the other room when someone rings	How loud the phone rings|Ringtone	
+fresh	I hate this ringing tune	Ringtone	
+fresh	WhatsApp keeps pinging, make it stop	Notifications from	
+fresh	is my phone up to date	Phone update|Android version	
+fresh	I want to put a password so my kids can't get in	Screen lock:|Time spent	
+fresh	unlock with my thumb	Fingerprint	
+fresh	it reads everything out loud and I can't make it stop	TalkBack|Have what's	
+fresh	my phone says memory full	Storage	
+fresh	the internet stopped when I left the house	Mobile data|Wi-Fi	
+fresh	give my laptop internet from this phone	Hotspot	
+fresh	the air hostess told me to switch my phone off for the flight	Airplane	
+fresh	connect to my neighbour's wifi	Wi-Fi	
+fresh	play the phone's sound through my car	Connect by Bluetooth|Bluetooth	
+fresh	the video has no sound	How loud music	
+fresh	the alarm did not wake me, it was too soft	How loud the alarm	
+fresh	I came to Dubai and the time is still Indian	Date and time	
+fresh	everything is in English, I want Bengali	Phone language	
+fresh	what model is this phone	About the phone	
+fresh	I am giving this phone to my nephew, clean it	Reset	
+fresh	my data finishes before the month ends	Data saver|How much internet	
+fresh	what is draining my charge	Which apps use|Battery saver	
+fresh	make the battery last until night	Battery saver	
+fresh	the white screen is blinding me at night	Dark mode|Night light|Screen bright	
+fresh	I don't like the picture on my home screen	Wallpaper	
+fresh	I can't find the back button any more	Buttons or swipes	
+fresh	stop that game from using my camera	App permissions	
+fresh	links open in the wrong browser	Default apps	
+fresh	how many hours was I on my phone this week	Time spent	
+fresh	the doctor should see my blood group on my phone	Emergency	
+fresh	where is my lost phone	Find my	
+fresh	there are too many apps, throw some out	Remove or stop	
+fresh	no calls while I pray	Do not disturb	
+fresh	phone ka password badalna hai	Screen lock:	
+fresh	mera phone slow charge khatam karta hai	Battery saver|Which apps use	
+fresh	fon ka time galat hai	Date and time	
+fresh	इंटरनेट नहीं चल रहा	Wi-Fi|Mobile data|Airplane	
+fresh	रिंगटोन बदलनी है	Ringtone	
+fresh	what is the time in London	none	
+fresh	tell my wife I will be late	none	
+fresh	read my messages	none	
+fresh	the electrician's number please	none	
+fresh	see what my grandson posted	none	
+fresh	order medicines	none	
+fresh	note down this address	none	
+fresh	how do I get to the temple	none	
+fresh	show me yesterday's cricket score	none	
+fresh	transfer 500 rupees to Suresh	none	
+fresh	open my email	none	
+fresh	start a stopwatch	none	
+fresh	take a video of the kids dancing	none	
+fresh	kal subah 6 baje uthana	none	
+fresh	bhajan lagao	none	
+fresh	turn off autoplay	none	the app YouTube
+fresh	who viewed my status	none	the app WhatsApp
+fresh	my phone is on silent and I missed the call	How loud the phone rings|Do not disturb|none	the app Phone
+fresh	there is no internet here	Wi-Fi	the app WhatsApp
+fresh	it is too dark to see	Screen bright|none	the app Camera
+fresh	send this to my son	none	the app Photos
+last	I need my glasses every time I read a message here	Size of text|Magnifying	
+last	it goes to sleep in the middle of my recipe	How long the screen	
+last	my phone turns the page sideways when I lie down, stop that	Screen turning	
+last	give me a different tune for calls	Ringtone	
+last	I missed three calls today because it was so quiet	How loud the phone rings	
+last	news app sends me too many alerts	Notifications from	
+last	the bank says my phone software is too old	Phone update|Android version	
+last	my neighbour's boy keeps opening my phone	Screen lock:|Fingerprint	
+last	nothing more fits on this phone	Storage	
+last	I am in the village and there is no wifi, how do I get online	Mobile data|Hotspot	
+last	my new speaker, how do I join it to the phone	Connect by Bluetooth|Bluetooth	
+last	what is the name of this phone	About the phone	
+last	wash everything off before I sell it	Reset	
+last	the charge does not last till evening	Battery saver|Which apps use	
+last	it is so bright I can't sleep	Screen brightness|Night light|Dark mode	
+last	I pressed something and now it speaks every word	TalkBack|Have what's	
+last	I want to see the clock without pressing anything	Lock screen look	
+last	an app asked for my contacts and I said yes, undo it	App permissions	
+last	put my photo as the background	Wallpaper	
+last	my son plays games all night on this phone	Time spent	
+last	the phone thinks I am in another country	Date and time|Location|Phone language	
+last	khat likhne wala keyboard Hindi mein chahiye	Keyboard|Phone language	
+last	raat ko ghanti nahi bajni chahiye	Do not disturb|How loud the phone rings	
+last	मेरा फ़ोन बहुत धीरे बजता है	How loud the phone rings	
+last	स्क्रीन की रोशनी कम करो	Screen brightness	
+last	I want to see my daughter's face while we talk	none	
+last	remind me about the gas cylinder on Monday	none	
+last	which bus goes to the station	none	
+last	show me pictures from Diwali	none	
+last	my ration list, where can I write it	none	
+last	hear the morning prayer	none	
+last	is there a pharmacy near me	none	
+last	write to the landlord	none	
+last	naya number save karo	none	
+last	film dekhni hai	none	
+last	uninstall super torch	Remove or stop	
+last	switch on the flashlight	none	
+final	my phone rings too softly in my bag	How loud the phone rings	
+final	stop Instagram from bothering me all day	Notifications from	
+final	my grandson installed a game I don't want	Remove or stop	
+final	the screen turns black while I am still reading	How long the screen	
+final	my eyes hurt from this phone at night	Night light|Dark mode|Screen brightness	
+final	share my net with the laptop	Hotspot	
+final	the page flips sideways when I lie down	Screen turning sideways	
+final	battery jaldi khatam ho jati hai	Battery saver|Which apps use	
+final	phone ka lock hatao	Screen lock	
+final	don't let calls disturb my afternoon nap	Do not disturb	
+final	which phone is this, what model	About the phone	
+final	my thumb doesn't open the phone anymore	Fingerprint	
+final	if I lose this phone how will I find it	Find my phone	
+final	make everything on the screen larger, I'm old	Size of text|Magnifying	
+final	ring my brother	none	
+final	play old Kishore Kumar songs	none	
+final	I need to buy medicines	none	
+final	remind me to take my pills at 8	none	
+final	how much is 250 times 12	none	
+final	watch today's match	none	
+final	I need an auto to the station	none	
+final	give this picture to my daughter	none	
+final	doctor ka number kahan hai	none	
+final	pay the gas bill	none	
+final	read today's news in Hindi	none	
+final	take a selfie	none	
+final	translate this to English	none	
+final	5 minute ka timer lagao	none	
+final	answer Ravi's message	none	
+final	join the video meeting	none	
+final	mummy ko photo bhejo	none	
+final	find a bus to Pune	none	
+inapp	how do I make the text bigger	Size of text	the app WhatsApp

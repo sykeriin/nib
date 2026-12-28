@@ -102,6 +102,7 @@ Added 2026-12-24. "Looking" means reading the button names and words on the scre
 | Pick the one button that fits the request | Built |
 | Say when the task is finished (Nib then asks the person) | Built |
 | Say when nothing on the screen fits | Built |
+| Know which phone setting someone means, however they say it | **Built** (27 Dec 2026, `SettingsGuide.kt`), below |
 | **Proactive help:** notice by itself that the person may need help, and offer it before they ask | **Built** (27 Dec 2026, `Notice.kt`, `Stuck.kt`): five kinds of moment, below |
 
 Rules for proactive help:
@@ -121,11 +122,50 @@ Rules for proactive help:
 | **Next step** | "Papa, kal subah 6 baje station" | Sets an alarm if it is within a day, or opens the calendar filled in for them to save |
 | **Stuck** | Hopping between Display and Accessibility | "Looking for bigger text? I can show you", then guides them |
 
-**How good it is** (Gemma 4 E4B on a PC, `tools/pc/try_moments.py`): 38 of 40 screens it had never seen, no false alarms. On all 192, most of them used for tuning: 190, one false alarm. On a Galaxy S24 FE with the AI on the PC: 40 of 40 shown through a stand-in app, and in the last pass over 45 real apps, opened and scrolled, no offers (three wrong ones on the way were fixed).
+**How good it is** (Gemma 4 E4B on a PC, `tools/pc/try_moments.py`): on 24 screens written after the last change to the instructions, all right and no false alarms. On all 286, most of them used for tuning: 284, two false alarms (one of them the phone's own calling app, which Nib skips on a real phone). On a Galaxy S24 FE with the AI on the PC (before the 27 Dec daytime changes): 40 of 40 shown through a stand-in app, and in the last pass over 45 real apps, opened and scrolled, no offers.
+
+**Plans that no longer stand.** The AI often said yes to a plan that had been turned down, so it now also says how the plan stands (refused, cancelled, past, set, asked, agreed) and `Notice.kt` drops the first four. A parcel paid for at the door, with no link and no number, is never called a scam.
 
 **Which model:** E4B on phones with 12 GB of memory or more (iQOO 16), E2B on the rest. On the first 58 screens E4B got 56, E2B 50 and Qwen3.5-4B 48.
 
+**Bigger models, tried 27 Dec 2026** (on a PC, before the changes above):
+
+| | E4B | Gemma 4 12B | Qwen3.5-9B |
+|---|---|---|---|
+| Download | 3.5 GB | 6.9 GB | 6.0 GB |
+| 40 harder screens | 35 | 34 of the 36 it answered | 34 |
+| Right button (75) | 72 | 74 | 66 |
+| Seconds a screen question | 1.7 | 4.0 | 1.3 |
+
+The 12B is a little better but twice the size and slower, needs about 7.5 GB for itself (so only a 16 GB phone), and on Windows it gives broken replies to some questions (LiteRT-LM issue 4083). Worth trying on a real 16 GB iQOO 16, not before. Qwen3.5-9B is no better.
+
+**Speed-up:** the engine lets Gemma's small helper guess the next words and Gemma check them (`SpeculativeDecodingMode.ADAPTIVE` in `Brain.kt`). Same answers, about 15% sooner on the PC and in the emulator. Google measured about twice the writing speed on a Galaxy S26 Ultra's graphics chip; we have not measured it on a phone.
+
 **Not tested:** E4B running on a phone, any speed on the iQOO 16, real people. **Known gaps:** inbox and chat lists are ignored on purpose, for scams and dates; a chat whose date line has scrolled away can make an old "tomorrow" look new; only English, Hindi and Hinglish are in the word checks; some apps draw text Nib can't read.
+
+### Settings questions
+
+The AI never plans a route. It picks one of 56 settings, or one of eleven everyday things, by number. The route is a list in the app: Android's own page names, plus what Samsung, plain Android and iQOO call each step. "None" is the answer a small model gives worst, so the everyday things have numbers of their own.
+
+| Emulator, Gemma 4 E4B on a PC | Right |
+|---|---|
+| 20 settings questions from the home screen, before | 6 |
+| The same 20 now | 20 |
+| All 119 settings questions from the home screen now (all seen by now) | 119 |
+| **Never seen, first try:** the AI names the right setting | 203 of 218 |
+| **Never seen, first try:** the person ends up in the right place | 58 of 65 |
+| Asked inside another app | 32 of 32 |
+| Asked inside Settings | 51 of 52 |
+| App questions ("wake me up at 5"), before | 2 of 7 |
+| App questions now | 30 of 33 |
+
+"Never seen" is four batches, each scored once and then used to fix what it showed (`tools/pc/settings_questions.tsv`, `tools/emu/settings.tsv`).
+
+When the PC and the online model are both out, the phone's own AI answers, on most phones the small Gemma E2B. One idea per line in that list, and setting names in the words people use, took it from 24 to 26 of 32 never-seen questions and cost E4B nothing. Over all 330 questions, all seen by now: E4B 326, E2B 302. With E2B alone on the emulator, the same 20 questions still all end in the right place, at 12 s each. With no AI at all, only the plainest wording works: 23 of 181.
+
+"Reset the phone" is the one page an AI's guess can't open: their own words must say it too. E2B had sent "take my old account off this phone" there.
+
+The misses are nearly all vague wording ("the phone thinks I am in another country"). That is why Nib names the page before it opens it.
 
 ### Signs that someone is stuck
 

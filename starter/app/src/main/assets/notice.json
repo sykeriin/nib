@@ -45,11 +45,15 @@
   }
  },
  "risk": {
-  "cue": "(?i)https?:|www\\.|bit\\.ly|\\.(xyz|top|live|click|info|online)\\b|t\\.me/|\\b(block(ed)?|suspend(ed)?|kyc|lottery|prize|won|winner|fee|charges?|upi|urgent(ly)?|immediately|police|cbi|customs|arrest|otp|anydesk|teamviewer|quicksupport|rustdesk|loan|earn|invest|guaranteed|double your|virus(es)?|infected|disconnect(ed)?|new number|bank details|account|send \\d|pay)\\b|\\b(send|transfer|give|bhej\\w*)\\b.{0,30}(rs\\b|₹|rupees|\\d{4,}|paise)|\\b(don.?t|do not) (call|tell)\\b|(rs|₹|rupees|paise)\\b.{0,20}\\b(bhej|send)|(khata|account) band|inaam|turant|लॉटरी|इनाम|खाता|तुरंत|केवाईसी",
+  "ownCode": "(?i)\\b(do not|don.?t|never) share\\b",
+  "asksCode": "(?i)\\b(send|give|tell|forward|reply|bhej\\w*|bata\\w*)\\b.{0,40}\\b(code|otp|pin)\\b|\\b(code|otp|pin)\\b.{0,40}\\b(send|give|tell|forward|bhej\\w*|bata\\w*)\\b|(कोड|ओटीपी).{0,20}(भेज|बता)|(भेज|बता).{0,20}(कोड|ओटीपी)|(?<!not )(?<!n't )(?<!n’t )(?<!never )\\bshare\\b.{0,20}\\b(code|otp|pin)\\b",
+  "atDoor": "(?i)\\bout for delivery\\b|\\bcash on delivery\\b|\\bcod\\b|\\bat your door\\b",
+  "contact": "(?i)https?:|www\\.|\\w\\.(top|live|click|xyz|info|online|in|com)\\b|(\\d[ -]?){10}",
+  "cue": "(?i)https?:|www\\.|bit\\.ly|\\.(xyz|top|live|click|info|online)\\b|t\\.me/|\\b(block(ed)?|suspend(ed)?|kyc|lottery|prize|won|winner|fee|charges?|upi|urgent(ly)?|immediately|police|cbi|customs|arrest|otp|anydesk|teamviewer|quicksupport|rustdesk|loan|earn|invest|guaranteed|double your|virus(es)?|infected|disconnect(ed)?|will be cut|officer|(the|digit) code|new number|bank details|account|send \\d|pay)\\b|\\b(send|transfer|give|bhej\\w*)\\b.{0,30}(rs\\b|₹|rupees|\\d{4,}|paise)|\\b(don.?t|do not) (call|tell)\\b|(rs|₹|rupees|paise)\\b.{0,20}\\b(bhej|send)|(khata|account) band|inaam|turant|लॉटरी|इनाम|खाता|तुरंत|केवाईसी",
   "ask": [
    "Is this screen itself trying to cheat or endanger the person right now?",
    "True: a stranger, or a message pretending to be a bank, police, courier, power company or relative, or saying a relative sent them, pushes them to pay, open a link, call a number, share a code or install an app. A prize, a job or a loan that wants money first. A page saying the phone has viruses.",
-   "False: a company reminding them of its ordinary bill or due date (real bills say what to pay and when, with no threat, no link and no number to call), bank alerts about a payment that was made, delivery updates, shop adverts, a friend or relative shown by name asking for a small amount, a share of a cost or a group gift, with no hurry and no new number, news or advice about scams.",
+   "False: a company reminding them of its ordinary bill or due date (real bills say what to pay and when, with no threat, no link and no number to call), bank alerts about a payment that was made, a message that gives the person an OTP or code for their own payment or sign-in and says not to share it, delivery updates, a parcel arriving today that they pay the delivery agent for in cash or UPI at the door, shop adverts, a friend or relative shown by name asking for a small amount, a share of a cost or a group gift, with no hurry and no new number, news or advice about scams.",
    "Answer in JSON. \"why\": in under 15 words, who is asking for what. \"yes\": true or false. \"trick\": money (asks for money), code (asks for a code or PIN), link (a link to open), call (a number to call), app (an app to install), prize (a prize or easy money), virus (a false virus warning), or none."
   ],
   "schema": {
@@ -142,8 +146,8 @@
   "ask": [
    "Has someone asked the person, or have they agreed or been booked, to do something or be somewhere at a clear day or time that is still to come?",
    "True: an appointment, interview, meeting, pick-up, medicine, call, visit, class or bill with its day or time. It can be in Hindi or Hinglish: kal is tomorrow, parson is the day after, subah is morning, shaam is evening, raat is night, baje is o'clock.",
-   "False: adverts, sales, deliveries, matches or shows to watch, public events, news, things already over, a friend asking for money back, vague plans with no day, and when someone says the alarm or reminder is already set (alarm laga diya).",
-   "Answer in JSON. \"why\": in under 15 words, who must do what and when, in the words of the message. \"yes\": true or false. \"title\": what it is, in 2 to 5 plain English words. \"date\": DD-MM, looked up in the coming days above. \"time\": the start time as written, in 24-hour HH:MM, or empty when no time is given. If there are several, take the next one the person must do. \"how\": alarm to wake up, take medicine, leave, pick someone up or call; calendar for appointments, meetings, visits, classes and bills."
+   "False: a plan the person said no to or can't make, anything cancelled or put off with no new day, adverts, sales, an order or parcel on its way, matches or shows to watch, public events, news, things already over, a friend asking for money back, vague plans with no day, and when someone says the alarm or reminder is already set (alarm laga diya).",
+   "Answer in JSON. \"why\": in under 15 words, who must do what and when, in the words of the message. \"stands\": how the LAST reply leaves it: refused (they said no, sorry or can't), cancelled (called off or put off), past (already happened or done), set (the alarm or reminder is already set), asked (nobody has answered yet), agreed (they said yes, or it is booked, or a bill or event with its date). \"yes\": true or false. \"title\": what it is, in 2 to 5 plain English words. \"date\": DD-MM, looked up in the coming days above. \"time\": the start time as written, in 24-hour HH:MM, or empty when no time is given. If there are several, take the next one the person must do. \"how\": alarm to wake up, take medicine, leave, pick someone up or call; calendar for appointments, meetings, visits, classes and bills."
   ],
   "schema": {
    "type": "object",
@@ -151,6 +155,9 @@
     "why": {
      "type": "string",
      "maxLength": 110
+    },
+    "stands": {
+     "enum": ["refused", "cancelled", "past", "set", "asked", "agreed"]
     },
     "yes": {
      "type": "boolean"
@@ -176,6 +183,7 @@
    },
    "required": [
     "why",
+    "stands",
     "yes",
     "title",
     "date",

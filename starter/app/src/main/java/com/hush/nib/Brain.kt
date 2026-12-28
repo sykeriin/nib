@@ -11,6 +11,8 @@ import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.ResponseFormat
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingMode
 import com.google.ai.edge.litertlm.ThinkingConfig
 import java.io.File
 import java.net.HttpURLConnection
@@ -80,7 +82,9 @@ class LocalBrain(private val context: Context) : Brain {
         var failed: Throwable? = null
         for (b in backends) {
             val start = SystemClock.elapsedRealtime()
-            val e = Engine(EngineConfig(modelPath = model.path, backend = b, maxNumTokens = 4096, cacheDir = context.cacheDir.path))
+            // Gemma's small helper guesses the next words and Gemma checks them: the same answer, sooner. Adaptive: only while it really is faster.
+            val e = Engine(EngineConfig(modelPath = model.path, backend = b, maxNumTokens = 4096, cacheDir = context.cacheDir.path,
+                speculativeDecodingConfig = SpeculativeDecodingConfig(SpeculativeDecodingMode.ADAPTIVE)))
             runCatching { e.initialize() }.onSuccess {
                 marker.delete()
                 Log.i("Nib", "Phone model loaded on ${b.name} in ${SystemClock.elapsedRealtime() - start} ms")
@@ -283,7 +287,7 @@ internal val synonyms = mapOf(
     "wallpaper" to setOf("wallpaper", "personalisation", "personalization"),
     "volume" to setOf("volume", "sound"), "ringtone" to setOf("ringtone", "sound"),
     "language" to setOf("language", "languages", "region"), "storage" to setOf("storage", "memory"),
-    "hotspot" to setOf("hotspot", "tethering"), "alarm" to setOf("alarm", "clock"), "timer" to setOf("timer", "clock"),
+    "hotspot" to setOf("hotspot", "tethering"), "alarm" to setOf("alarm", "clock"), "wake" to setOf("alarm", "clock"), "timer" to setOf("timer", "clock"),
     "numbers" to setOf("numbers", "calculator"), "calculate" to setOf("calculate", "calculator"),
     "software" to setOf("software", "about"), "version" to setOf("version", "about"), "cache" to setOf("cache", "apps"),
     "fingerprint" to setOf("fingerprint", "password", "security", "lock"), "password" to setOf("password", "security", "lock"),

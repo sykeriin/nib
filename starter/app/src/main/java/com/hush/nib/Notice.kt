@@ -35,7 +35,12 @@ class Notice(json: String) {
     /** The lines that made Nib look, per kind. Empty for most screens, and then no AI runs at all. */
     fun possible(app: String, page: String): Map<Moment, List<String>> = cues
         .filterKeys { it != Moment.NEXT || isChat(app) }
-        .mapValues { (kind, cue) -> about(kind, page).lines().filter(cue::containsMatchIn) }.filterValues { it.isNotEmpty() }
+        .mapValues { (kind, cue) ->
+            val all = about(kind, page).lines()
+            val hits = all.filter(cue::containsMatchIn)
+            // Every stranger's chat has a "Block" button: add the messages, or the second scam would pass for the first.
+            if (kind == Moment.RISK && hits.isNotEmpty() && hits.all { it.length < 15 }) hits + all.filter { it.length >= 15 } else hits
+        }.filterValues { it.isNotEmpty() }
 
     private fun nextRule(name: String) = Regex(rule(Moment.NEXT).getString(name))
     private val lists = nextRule("lists"); private val olderDay = nextRule("olderDay"); private val today = nextRule("today"); private val fullDate = nextRule("fullDate")
@@ -74,13 +79,21 @@ class Notice(json: String) {
         if (!a.optBoolean("yes")) return null
         return when (kind) {
             Moment.ACCESS -> Tip(kind, "access", "access:${lines.hashCode()}")
-            Moment.RISK -> a.optString("trick").takeIf { it.isNotEmpty() && it != "none" }?.let { Tip(kind, it, "risk:${lines.hashCode()}") }
+            Moment.RISK -> a.optString("trick").takeIf { it.isNotEmpty() && it != "none" && !(it == "money" && paidAtDoor(page)) && !(it == "code" && ownCode(page)) }?.let { Tip(kind, it, "risk:${lines.hashCode()}") }
             Moment.ERROR, Moment.STUCK -> a.optString("open").takeIf { it in FIXES }?.let { Tip(kind, it, "$kind:$it") }
             Moment.NEXT -> readNext(a, page, now)
         }
     }
 
+    private fun risk(name: String, page: String) = Regex(rule(Moment.RISK).getString(name)).containsMatchIn(page)
+    /** A parcel paid for when it comes, with no link to open or number to call. The AI kept taking the courier for a cheat. */
+    private fun paidAtDoor(page: String) = risk("atDoor", page) && !risk("contact", page)
+    /** Their own bank's or app's code: it says not to share it, and nobody on the page asks for it. */
+    private fun ownCode(page: String) = risk("ownCode", page) && !risk("asksCode", page) && !risk("contact", page)
+
     private fun readNext(a: JSONObject, page: String, now: LocalDateTime): Tip? {
+        // The AI often says yes to a plan that was turned down, though it knows it was.
+        if (a.optString("stands") in setOf("refused", "cancelled", "past", "set")) return null
         val (d, m) = a.optString("date").split("-").mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 } ?: return null
         val said = try {
             LocalDate.of(now.year, m, d).let { if (it < now.toLocalDate()) it.plusYears(1) else it }

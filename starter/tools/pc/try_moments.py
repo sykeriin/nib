@@ -46,13 +46,24 @@ def prompt(kind, row):
     days = ", ".join((NOW + dt.timedelta(n)).strftime("%A %d-%m") + {1: " (tomorrow)", 2: " (day after tomorrow)"}.get(n, "") for n in range(1, 8))
     ask = fill("\n".join(RULES[kind]["ask"]), lost=row["lost"]) if kind == "stuck" else "\n".join(RULES[kind]["ask"])
     return fill("\n".join(RULES["frame"]), today=NOW.strftime("%A %d-%m-%Y"), time=NOW.strftime("%H:%M"), days=days,
-                app=row["app"], screen=about(kind, row), ask=ask)
+                app=row["app"], screen=hide_codes(about(kind, row)), ask=ask)
 
 
 def possible(row):
     """The cheap check: which questions are worth asking about this screen."""
     if row["lost"]: return ["stuck"]
     return [k for k in KINDS if any(re.search(RULES[k]["cue"], x) for x in about(k, row).split("\n")) and re.search(RULES[k].get("apps", ""), row["app"])]
+
+
+def hide_codes(text):
+    """As hideCodes in Guard.kt: the PC never sees the digits of a code."""
+    return re.sub(r"(?<!\d)\d(?:[ -]?\d){3,7}(?!\d)", "####", text) if re.search(r"(?i)\b(code|passcode|password|pin|otp)\b|कोड|ओटीपी|पिन|पासवर्ड", text) else text
+
+
+def honest(trick, screen):
+    """A parcel paid for at the door, or their own code, as in Notice.kt."""
+    def has(name): return re.search(RULES["risk"][name], screen)
+    return not has("contact") and (trick == "money" and has("atDoor") or trick == "code" and has("ownCode") and not has("asksCode"))
 
 
 def when(a):
@@ -70,7 +81,7 @@ def look(model, row):
         asked += 1
         try: a = json.loads(model.chat([{"role": "user", "content": prompt(k, row)}], 160, RULES[k]["schema"]))
         except ValueError: continue
-        if a["yes"] and "none" not in (a.get("trick"), a.get("open")) and not (k == "next" and (not when(a) or when(a) < NOW.isoformat()[:len(when(a))])): return k, a, asked
+        if a["yes"] and "none" not in (a.get("trick"), a.get("open")) and not honest(a.get("trick"), row["screen"]) and a.get("stands", "") not in ("refused", "cancelled", "past", "set") and not (k == "next" and (not when(a) or when(a) < NOW.isoformat()[:len(when(a))])): return k, a, asked
     return "none", a, asked
 
 
